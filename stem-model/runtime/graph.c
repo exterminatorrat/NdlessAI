@@ -25,22 +25,22 @@
 
 
 #define G_BG         0x0000
-#define G_GRID       0x2104
-#define G_AXIS       0x8410
-#define G_CURVE      0x07E0
-#define G_ROOT       0xF800
-#define G_VERTEX     0xFFE0
+#define G_GRID       0xFFFF
+#define G_AXIS       0xFFFF
+#define G_CURVE      0xFFFF
+#define G_ROOT       0xFFFF
+#define G_VERTEX     0xFFFF
 #define G_TRACE      0xFFFF
-#define G_TRACE_DIM  0x4208
+#define G_TRACE_DIM  0xFFFF
 #define G_TEXT       0xFFFF
-#define G_MARK       0x07FF
-#define G_FIELD_LINE 0x4D7F
-#define G_SOLUTION   0xFD20
+#define G_MARK       0xFFFF
+#define G_FIELD_LINE 0xFFFF
+#define G_SOLUTION   0xFFFF
 
-/* One colour per curve, so a family's members can be told apart and their
- * labels match the line they belong to. */
+/* Curves share the single ink; family members are told apart by their
+ * labels. */
 static const uint16_t g_family_colour[G_MAX_CURVES] = {
-	G_CURVE, 0x07FF, 0xFFE0, 0xF81F
+	G_CURVE, G_CURVE, G_CURVE, G_CURVE
 };
 
 /* The evaluator's own node pool bounds the text it can hold; a rewritten step
@@ -486,7 +486,7 @@ static void draw_axes(const gstate_t *g, uint16_t *fb)
 		if (px < 0 || px >= G_PLOT_W)
 			continue;
 		if (t != 0)
-			for (int y = 0; y < G_PLOT_H; y++)
+			for (int y = 0; y < G_PLOT_H; y += 4)
 				px_set(fb, px, y, G_GRID);
 		ty = xaxis ? ay : G_PLOT_H - 1;
 		for (int d = 1; d <= 3; d++) {
@@ -510,7 +510,7 @@ static void draw_axes(const gstate_t *g, uint16_t *fb)
 		if (py < 0 || py >= G_PLOT_H)
 			continue;
 		if (t != 0)
-			for (int x = 0; x < G_PLOT_W; x++)
+			for (int x = 0; x < G_PLOT_W; x += 4)
 				px_set(fb, x, py, G_GRID);
 		tx = yaxis ? ax : 0;
 		for (int d = 1; d <= 3; d++) {
@@ -642,7 +642,7 @@ static void draw_trace(const gstate_t *g, uint16_t *fb)
 		return;
 	px = g->cursor_px;
 	py = gmap_y(&g->view, gexpr_eval(&g->curve[0].expr, gunmap_x(&g->view, px)));
-	for (int y = 0; y < G_PLOT_H; y++)
+	for (int y = 0; y < G_PLOT_H; y += 4)
 		px_set(fb, px, y, G_TRACE_DIM);
 	if (py >= 0 && py < G_PLOT_H)
 		box(fb, px, py, G_TRACE);
@@ -664,9 +664,9 @@ static void draw_header(const gstate_t *g, uint16_t *fb)
 	const char *label = g->field.on ? "SLOPE FIELD" : (g->trace ? "TRACE" : "GRAPH");
 	int w = screen_text_w(label);
 
-	screen_text(fb, 4, 3, SCREEN_TITLE " " SCREEN_STAMP, SCREEN_WHITE);
-	screen_text(fb, G_SCREEN_W - 4 - w, 3, label, SCREEN_ACCENT);
-	screen_hline(fb, 0, G_HEADER_H - 1, G_SCREEN_W, SCREEN_ACCENT);
+	screen_fill(fb, 0, 0, G_SCREEN_W, G_HEADER_H, SCREEN_WHITE);
+	screen_text(fb, 4, 3, SCREEN_TITLE " " SCREEN_STAMP, SCREEN_BLACK);
+	screen_text(fb, G_SCREEN_W - 4 - w, 3, label, SCREEN_BLACK);
 }
 
 static void draw_footer(const gstate_t *g, uint16_t *fb)
@@ -690,7 +690,7 @@ static void draw_footer(const gstate_t *g, uint16_t *fb)
 	buf[s.i] = 0;
 	screen_text(fb, 4, G_FOOTER_Y + 3, buf, SCREEN_WHITE);
 	screen_text(fb, 4, G_FOOTER_Y + 14, g->trace ? trace_hints : plot_hints,
-	            SCREEN_DIM);
+	            SCREEN_WHITE);
 }
 
 /* ---- analysis ---- */

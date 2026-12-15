@@ -12,7 +12,7 @@ machine could reproduce.
 ## One paragraph
 
 The system reads an English word problem, a 5.3M-parameter model picks one of
-178 exact solvers, and C code computes the answer. Waves 1 through 3 are on
+228 exact solvers, and C code computes the answer. Waves 1 through 3 are on
 master. Two seeds per arm, measured on 2026-11-18 at the 384-token window:
 **93.4% exact on the 2,000-row generated held-out gate** (93.8 and 93.1), and
 **77.5% exact on the 2,150-row calibrated hand-written split** (77.7 and 77.4),
@@ -32,15 +32,15 @@ it on a physical calculator.
 
 | Capability | State | Evidence |
 |---|---|---|
-| 178 relations, Python reference | done | `sh stem-model/gate.sh` |
-| 178 relations, C solvers | done | eleven per-subject units; `test_solvers` prints its assertion total on every run — 14,180 at 171 relations, the last count on record, not re-counted at 178 |
+| 228 relations, Python reference | done | `sh stem-model/gate.sh` |
+| 228 relations, C solvers | done | eleven per-subject units; `test_solvers` prints its assertion total on every run — 14,209 at 178 relations, plus `test_kinetics` and the regenerated `test_parity` table for the AP Chemistry batch |
 | Model picks the right tool | done, and the current limit | 77.5% exact on the 2,150-row calibrated hand-written split, r9 two-seed mean (77.7 / 77.4); 93.4% exact on the 2,000-row generated gate (93.8 / 93.1); both at `--seq 384` through `runtime/main_device`. Seed 1 of the r5 pair splits the same 2,150 rows as 74.0% exact, 15.3% right relation with wrong arguments, 10.7% wrong relation and 1 refusal, and that split is the baseline every later arm is read against |
 | Course floors | done | each scores its own calibrated set at `--seq 384`, r9 two-seed means: AP Precalculus 76.45% of 561 rows against a 61.6 floor (76.6 / 76.3), SAT/ACT maths 79.15% of 516 against 67.2 (80.0 / 78.3), intro physics and chemistry 76.1% of 776 against 64.2 (75.3 / 76.9). A set the floor was not calibrated on is refused unless `--allow-drift` is passed |
 | Grounding guard | done | refuses calls whose arguments are not in the question |
 | Abstention on a close call | done | a relation margin under 500 fixed-point units answers "uncertain": 22 rows caught and 7 lost over the 4,300 hand-written rows (2,150 × 2 seeds), 3.1:1 at 76% precision; the 4,000-row generated control catches 1 and loses 1 |
 | Honest refusals | done | four outcomes the screen tells apart, each asserted on the framebuffer: uncertain, arithmetic past the exact engine's node pool, arithmetic with no value, and weights whose vocabulary disagrees with the build's. The old screen blamed the tokenizer on every refusal |
 | Typed expressions, no model needed | done | `integrate(x^2,0,3)` answers 9 and `d/dx`, `det`, `inv`, `rank`, `solve` answer on exact rationals; `integrate(x^2)` answers `x^3/3 + C`, `series(exp(x),0,5)` a Taylor polynomial, `ode(2y,0,1,1,64)` a numerical solution and `desolve(2y,0,1)` its closed form `exp(2x)`. Arithmetic the exact engine cannot hold, or has no value for, refuses by name instead of saturating to 32768 |
-| Find a relation, fill its slots, reuse the answer | done | typing narrows the 178-name catalogue live; the relation's own formula sits above one prompt per argument; each prompt names the unit the phrasing bank states (`v0 (m/s)`, 130-row table in `runtime/unitstable.h`); `TAB` fills a slot with the previous answer. No model on this path, so it cannot be wrong |
+| Find a relation, fill its slots, reuse the answer | done | typing narrows the 228-name catalogue live; the relation's own formula sits above one prompt per argument; each prompt names the unit the phrasing bank states (`v0 (m/s)`, generated table in `runtime/unitstable.h`); `TAB` fills a slot with the previous answer. No model on this path, so it cannot be wrong |
 | Function graphing | done | `test_graph`, merged in PR #8 |
 | Device build | done | `stemhelp.tns` and `weights.bin.tns`, cross-compiled for `arm926ej-s` |
 | On-calculator run | **not done** | no hardware in the build environment, and it needs Ndless on a supported OS |
@@ -103,12 +103,12 @@ number behind it — College Physics is 28% single-step against this bank's 2.6%
 
 ## The relation set
 
-178 relations, in ten subject tags:
+228 relations, in ten subject tags:
 
 | Subject | Count | Examples |
 |---|---|---|
 | Physics | 56 | kinetic energy, momentum, projectile range, springs, waves and sound, Snell's law, lenses, fluid pressure, Bernoulli, circuits, Coulomb force, heat conduction |
-| Chemistry | 54 | molarity, pH, gas laws, stoichiometry, equilibrium, kinetics, thermochemistry, VSEPR bond angles |
+| Chemistry | 104 | molarity, pH, gas laws, stoichiometry, equilibrium, AP Chemistry Units 1–9, full Unit 5 kinetics, thermochemistry, VSEPR bond angles |
 | Units | 21 | km/m, Celsius/Fahrenheit, significant figures, percent change, ratios, rates, areas, volumes, probability |
 | Modern physics | 9 | photon energy, photoelectric effect, de Broglie wavelength, Bohr levels, mass-energy, activity |
 | Trig | 9 | sin/cos/tan, law of cosines, arc length |
@@ -120,7 +120,7 @@ number behind it — College Physics is 28% single-step against this bank's 2.6%
 
 Every relation is filed under exactly one of these ten tags in
 `runtime/reltable.h`, and the counts above are read from that file:
-56 + 54 + 21 + 9 + 9 + 7 + 7 + 7 + 6 + 2 = 178. Circuits, magnetism and
+56 + 104 + 21 + 9 + 9 + 7 + 7 + 7 + 6 + 2 = 228. Circuits, magnetism and
 thermodynamics are relations inside `physics` rather than tags of their own, which
 is why they appear as examples there and not as rows here.
 

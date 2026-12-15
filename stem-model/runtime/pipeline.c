@@ -291,6 +291,10 @@ int pipeline_init(pipeline_t *p, const char *weights_path, int seq)
 	p->model.seq = seq;
 	p->seq = seq;
 	p->margin_min = RELATION_MARGIN_MIN;
+	/* A question may answer with a plan. The mask has to allow the second
+	 * CALL or the decoder can write the separator and then nothing, which is
+	 * what a trained chain model was observed to do. */
+	p->allow_chain = 1;
 	if (bpe_init(&p->tok) < 0)
 		goto fail;
 	if (qstate_init(&p->qs, &p->model, seq) < 0)

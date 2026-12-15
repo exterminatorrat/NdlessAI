@@ -637,7 +637,9 @@ static int draw_integral(const q16_t *a, uint16_t *fb, char *err, int errlen)
 		int from = py < axis_y ? py : axis_y;
 		int to = py < axis_y ? axis_y : py;
 
-		screen_fill(fb, px, from, 1, to - from + 1, DIAGRAM_SHADE);
+		for (int yy = from; yy <= to; yy++)
+			if (((px + yy) & 3) == 0)
+				screen_px(fb, px, yy, DIAGRAM_SHADE);
 	}
 
 	/*

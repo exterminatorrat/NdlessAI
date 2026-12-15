@@ -30,13 +30,13 @@ int diagram_render(const char *call, uint16_t *fb, char *err, int errlen);
 
 #define DIAGRAM_BG    0x0000u
 #define DIAGRAM_TEXT  0xFFFFu
-#define DIAGRAM_AXIS  0x8410u
-#define DIAGRAM_CURVE 0x07E0u
-#define DIAGRAM_BODY  0x7BEFu
-#define DIAGRAM_HEAD  0xFFE0u
-#define DIAGRAM_MARK  0xF800u
+#define DIAGRAM_AXIS  0xFFFFu
+#define DIAGRAM_CURVE 0xFFFFu
+#define DIAGRAM_BODY  0xFFFFu
+#define DIAGRAM_HEAD  0xFFFFu
+#define DIAGRAM_MARK  0xFFFFu
 /* The shaded region is the one colour no other element uses, because its
  * pixel count is what the integral test measures. */
-#define DIAGRAM_SHADE 0x0320u
+#define DIAGRAM_SHADE 0xFFFFu
 
 #endif /* DIAGRAM_H */

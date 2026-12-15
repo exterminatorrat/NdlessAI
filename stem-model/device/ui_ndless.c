@@ -114,7 +114,7 @@ int ui_run(pipeline_t *p, const char *note)
 	ui_init(&u, p, note);
 
 	if (!lcd_init(SCR_320x240_565)) {
-		show_msgbox("STEM helper", "This screen mode is not available.");
+		show_msgbox("NDLESS AI", "This screen mode is not available.");
 		return 0;
 	}
 

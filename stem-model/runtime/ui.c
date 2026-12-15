@@ -25,9 +25,6 @@
 
 #define UI_BG      SCREEN_BLACK
 #define UI_FG      SCREEN_WHITE
-#define UI_DIM     SCREEN_DIM
-#define UI_ACCENT  SCREEN_ACCENT
-#define UI_SCROLL  0x2104
 
 #define UI_MENU_N   7
 #define UI_MENU_Y   24
@@ -35,12 +32,38 @@
 static const char *const menu_items[UI_MENU_N] = {
 	"Ask a question",
 	"Solve by formula",
-	"Keypad help",
-	"Graph",
 	"By course",
 	"Find a relation",
+	"Graph",
+	"Help",
 	"Quit"
 };
+
+/*
+ * The first screen a student sees. It opens on the input line rather than a
+ * menu, so the main task is one keypress away: type and press ENTER.
+ */
+static const char *const welcome_page =
+	"Ask a word problem or type a sum.\n"
+	"\n"
+	"Examples:\n"
+	"  12 + 3 * 4\n"
+	"  solve x^2 - 5x + 6 = 0\n"
+	"  what is the kinetic energy of a\n"
+	"  5 kg ball at 12 m/s?\n"
+	"\n"
+	"MENU opens formulas, graph and help.";
+
+static const char *const welcome_nomodel =
+	"Type a calculation or an expression.\n"
+	"\n"
+	"Examples:\n"
+	"  12 + 3 * 4\n"
+	"  solve x^2 - 5x + 6 = 0\n"
+	"  integrate(x^2, 0, 3)\n"
+	"\n"
+	"Word problems need weights.bin.tns.\n"
+	"MENU opens formulas and graph.";
 
 /*
  * The typed forms the solver understands without the model. Kept as whole
@@ -1187,7 +1210,7 @@ static void graph_note(ui_t *u, const char *headline, const char *detail)
 static void graph_enter(ui_t *u)
 {
 	u->mode = UI_MODE_GRAPH;
-	pane_set(u, graph_page, 0, 0);
+	pane_set(u, graph_page, 0, (int)strlen(graph_page) + 1);
 }
 
 /*
@@ -1258,7 +1281,7 @@ static void help_open(ui_t *u, int page)
 	if (page >= UI_HELP_PAGES)
 		page = UI_HELP_PAGES - 1;
 	u->help_page = page;
-	pane_set(u, help_pages[page], 0, 0);
+	pane_set(u, help_pages[page], 0, (int)strlen(help_pages[page]) + 1);
 }
 
 static ui_key_t menu_key(ui_t *u, ui_key_t k)
@@ -1288,13 +1311,6 @@ static ui_key_t menu_key(ui_t *u, ui_key_t k)
 			u->tmpl_top = 0;
 			break;
 		case 2:
-			u->mode = UI_MODE_HELP;
-			help_open(u, 0);
-			break;
-		case 3:
-			graph_enter(u);
-			break;
-		case 4:
 			/* The same flow, opened on the course the student is taking.
 			 * The subject route stays for anyone who does not know their
 			 * course, so nothing becomes unreachable. */
@@ -1305,10 +1321,17 @@ static ui_key_t menu_key(ui_t *u, ui_key_t k)
 			u->tmpl_sel = 0;
 			u->tmpl_top = 0;
 			break;
-		case 5:
+		case 3:
 			/* The third way in: the whole catalogue with a filter line, for
 			 * a student who knows the name and not the subject or course. */
 			find_open(u, "");
+			break;
+		case 4:
+			graph_enter(u);
+			break;
+		case 5:
+			u->mode = UI_MODE_HELP;
+			help_open(u, 0);
 			break;
 		default:
 			return UI_KEY_BACK;
@@ -1533,8 +1556,13 @@ void ui_init(ui_t *u, pipeline_t *p, const char *missing_model_note)
 	memset(u, 0, sizeof *u);
 	u->p = p;
 	u->note = missing_model_note;
-	u->mode = UI_MODE_MENU;
+	u->mode = UI_MODE_ASK;
 	u->recall = -1;
+	{
+		const char *intro = has_model(u) ? welcome_page : welcome_nomodel;
+
+		pane_show(u, intro, 0, (int)strlen(intro) + 1);
+	}
 }
 
 /* ---- drawing ---- */
@@ -1564,8 +1592,9 @@ static void pick_scrollbar(int count, int top, uint16_t *fb)
 		thumb = 10;
 	span = track - thumb;
 	y = UI_PANE_Y + span * top / (count - UI_PANE_ROWS);
-	screen_fill(fb, SCREEN_W - 5, UI_PANE_Y, 2, track, UI_SCROLL);
-	screen_fill(fb, SCREEN_W - 5, y, 2, thumb, UI_ACCENT);
+	for (int i = 0; i < track; i += 4)
+		screen_fill(fb, SCREEN_W - 5, UI_PANE_Y + i, 2, 1, UI_FG);
+	screen_fill(fb, SCREEN_W - 6, y, 4, thumb, UI_FG);
 }
 
 /*
@@ -1596,14 +1625,14 @@ static void draw_pick(const ui_t *u, uint16_t *fb)
 			text = rel_rows[u->tmpl_rels[r]].name;
 		on = r == u->tmpl_sel;
 		if (on)
-			screen_fill(fb, 0, y - 3, SCREEN_W, SCREEN_LINE_H, UI_ACCENT);
+			screen_fill(fb, 0, y - 2, SCREEN_W - 10, 10, UI_FG);
 		if (on)
 			screen_text(fb, 4, y, ">", UI_BG);
 		screen_text(fb, 14, y, text, on ? UI_BG : UI_FG);
 		y += SCREEN_LINE_H;
 	}
 	if (count == 0 && find_active(u) && u->tmpl_note[0])
-		screen_text(fb, UI_PANE_X, UI_PANE_Y, u->tmpl_note, UI_DIM);
+		screen_text(fb, UI_PANE_X, UI_PANE_Y, u->tmpl_note, UI_FG);
 	pick_scrollbar(count, u->tmpl_top, fb);
 }
 
@@ -1629,7 +1658,7 @@ static void draw_tmpl_form(const ui_t *u, uint16_t *fb)
 		char line[UI_TEXT_COLS + 1];
 
 		copy_trunc(line, sizeof line, formula);
-		screen_text(fb, UI_PANE_X, y, line, UI_DIM);
+		screen_text(fb, UI_PANE_X, y, line, UI_FG);
 	}
 	y += SCREEN_LINE_H * 2;
 	for (int i = 0; i < row->arity && i < UI_TMPL_ARGS; i++) {
@@ -1666,17 +1695,17 @@ static void draw_tmpl_form(const ui_t *u, uint16_t *fb)
 			line[at++] = '-';
 		line[at] = '\0';
 		if (on)
-			screen_fill(fb, 0, y - 3, SCREEN_W, SCREEN_LINE_H, UI_ACCENT);
+			screen_fill(fb, 0, y - 2, SCREEN_W - 10, 10, UI_FG);
 		screen_text(fb, UI_PANE_X, y, line, on ? UI_BG : UI_FG);
 		y += SCREEN_LINE_H;
 	}
 	screen_text(fb, UI_PANE_X, y + SCREEN_LINE_H,
-	            "type the number, ENTER next", UI_DIM);
+	            "type the number, ENTER next", UI_FG);
 	/* Why the last key did nothing. In the pane, under the prompts, so the
 	 * key hints keep their own rows. */
 	if (u->tmpl_note[0])
 		screen_text(fb, UI_PANE_X, y + SCREEN_LINE_H * 2, u->tmpl_note,
-		            UI_DIM);
+		            UI_FG);
 }
 
 /* The input line under an argument prompt, labelled with the argument's name. */
@@ -1688,10 +1717,10 @@ static void draw_tmpl_input(const ui_t *u, uint16_t *fb)
 	int x, cx, n;
 
 	arg_label(row, u->tmpl_arg, label, (int)sizeof label);
-	screen_text(fb, 4, UI_INPUT_Y, ">", UI_ACCENT);
-	screen_text(fb, UI_INPUT_X, UI_INPUT_Y, label, UI_ACCENT);
+	screen_text(fb, 4, UI_INPUT_Y, ">", UI_FG);
+	screen_text(fb, UI_INPUT_X, UI_INPUT_Y, label, UI_FG);
 	x = UI_INPUT_X + (int)strlen(label) * SCREEN_ADVANCE;
-	screen_text(fb, x, UI_INPUT_Y, "=", UI_ACCENT);
+	screen_text(fb, x, UI_INPUT_Y, "=", UI_FG);
 	x += 2 * SCREEN_ADVANCE;
 
 	n = u->input_len;
@@ -1699,14 +1728,12 @@ static void draw_tmpl_input(const ui_t *u, uint16_t *fb)
 		n = UI_INPUT_COLS;
 	memcpy(line, u->input, (size_t)n);
 	line[n] = '\0';
-	if (n == 0)
-		screen_text(fb, x, UI_INPUT_Y, "0", UI_DIM);
-	else
+	if (n > 0)
 		screen_text(fb, x, UI_INPUT_Y, line, UI_FG);
 	cx = x + u->cursor * SCREEN_ADVANCE;
-	if (cx > SCREEN_W - 5)
-		cx = SCREEN_W - 5;
-	screen_fill(fb, cx, UI_INPUT_Y + 8, 4, 2, UI_ACCENT);
+	if (cx > SCREEN_W - 3)
+		cx = SCREEN_W - 3;
+	screen_fill(fb, cx, UI_INPUT_Y - 1, 2, 9, UI_FG);
 }
 
 /* ---- drawing ---- */
@@ -1744,10 +1771,10 @@ static void draw_header(const ui_t *u, uint16_t *fb)
 	} else {
 		put(&at, end, "ASK - NO MODEL");
 	}
-	screen_text(fb, 4, 3, SCREEN_TITLE " " SCREEN_STAMP, UI_FG);
+	screen_fill(fb, 0, 0, SCREEN_W, 13, UI_FG);
+	screen_text(fb, 4, 3, SCREEN_TITLE " " SCREEN_STAMP, UI_BG);
 	w = screen_text_w(right);
-	screen_text(fb, SCREEN_W - 4 - w, 3, right, UI_ACCENT);
-	screen_hline(fb, 0, 12, SCREEN_W, UI_ACCENT);
+	screen_text(fb, SCREEN_W - 4 - w, 3, right, UI_BG);
 }
 
 static void draw_menu(const ui_t *u, uint16_t *fb)
@@ -1758,14 +1785,14 @@ static void draw_menu(const ui_t *u, uint16_t *fb)
 		int on = (i == u->menu_sel);
 
 		if (on)
-			screen_fill(fb, 0, y - 4, SCREEN_W, 16, UI_ACCENT);
+			screen_fill(fb, 0, y - 3, SCREEN_W - 10, 14, UI_FG);
 		if (on)
 			screen_text(fb, 4, y, ">", UI_BG);
 		screen_text(fb, 14, y, menu_items[i], on ? UI_BG : UI_FG);
 		y += 18;
 	}
-	screen_text(fb, 4, y + 12, "Word problems need the model.", UI_DIM);
-	screen_text(fb, 4, y + 24, "Arithmetic works without it.", UI_DIM);
+	screen_text(fb, 4, y + 12, "Word problems need the model.", UI_FG);
+	screen_text(fb, 4, y + 24, "Arithmetic works without it.", UI_FG);
 }
 
 static void draw_scrollbar(const ui_t *u, uint16_t *fb)
@@ -1781,8 +1808,9 @@ static void draw_scrollbar(const ui_t *u, uint16_t *fb)
 		thumb = 10;
 	span = track - thumb;
 	y = UI_PANE_Y + span * u->pane_top / max;
-	screen_fill(fb, SCREEN_W - 5, UI_PANE_Y, 2, track, UI_SCROLL);
-	screen_fill(fb, SCREEN_W - 5, y, 2, thumb, UI_ACCENT);
+	for (int i = 0; i < track; i += 4)
+		screen_fill(fb, SCREEN_W - 5, UI_PANE_Y + i, 2, 1, UI_FG);
+	screen_fill(fb, SCREEN_W - 6, y, 4, thumb, UI_FG);
 }
 
 static void draw_pane(const ui_t *u, uint16_t *fb)
@@ -1794,7 +1822,12 @@ static void draw_pane(const ui_t *u, uint16_t *fb)
 
 		if (r >= u->nrows)
 			break;
-		screen_text(fb, UI_PANE_X, y, u->rows[r], u->row_dim[r] ? UI_DIM : UI_FG);
+		if (u->row_dim[r]) {
+			screen_text(fb, UI_PANE_X, y, u->rows[r], UI_FG);
+		} else {
+			screen_fill(fb, 0, y - 1, SCREEN_W - 10, 9, UI_FG);
+			screen_text(fb, UI_PANE_X, y, u->rows[r], UI_BG);
+		}
 		y += SCREEN_LINE_H;
 	}
 	draw_scrollbar(u, fb);
@@ -1815,21 +1848,23 @@ static void draw_input(const ui_t *u, uint16_t *fb)
 	if (n > UI_INPUT_COLS)
 		n = UI_INPUT_COLS;
 
-	screen_text(fb, 4, UI_INPUT_Y, ">", UI_ACCENT);
+	screen_text(fb, 4, UI_INPUT_Y, ">", UI_FG);
 	if (u->input_len == 0) {
-		screen_text(fb, UI_INPUT_X, UI_INPUT_Y,
-		            u->mode == UI_MODE_GRAPH ? "a function of x"
-		            : find_active(u)        ? "type part of a name"
-		                                     : "type a problem", UI_DIM);
+		const char *hint = u->mode == UI_MODE_GRAPH ? "[a function of x]"
+		                 : find_active(u)          ? "[type part of a name]"
+		                                           : "[type a problem]";
+
+		screen_text(fb, UI_INPUT_X + SCREEN_ADVANCE * 2, UI_INPUT_Y,
+		            hint, UI_FG);
 	} else {
 		memcpy(line, u->input + off, (size_t)n);
 		line[n] = '\0';
 		screen_text(fb, UI_INPUT_X, UI_INPUT_Y, line, UI_FG);
 	}
 	cx = UI_INPUT_X + (u->cursor - off) * SCREEN_ADVANCE;
-	if (cx > SCREEN_W - 5)
-		cx = SCREEN_W - 5;
-	screen_fill(fb, cx, UI_INPUT_Y + 8, 4, 2, UI_ACCENT);
+	if (cx > SCREEN_W - 3)
+		cx = SCREEN_W - 3;
+	screen_fill(fb, cx, UI_INPUT_Y - 1, 2, 9, UI_FG);
 }
 
 static void draw_footer(const ui_t *u, uint16_t *fb)
@@ -1842,21 +1877,21 @@ static void draw_footer(const ui_t *u, uint16_t *fb)
 	int full = editable && u->input_len >= input_limit(u);
 
 	if (u->mode == UI_MODE_MENU) {
-		first = "ENTER choose   UP/DOWN move";
+		first = "UP/DOWN move   ENTER choose";
 		second = "ESC quit";
 	} else if (u->mode == UI_MODE_HELP) {
 		first = "UP/DOWN scroll   LEFT/RIGHT page";
-		second = "ESC menu";
+		second = "ESC back";
 	} else if (u->mode == UI_MODE_TMPL && u->tmpl_step == UI_TMPL_STEP_SUBJECT) {
-		first = "ENTER choose   UP/DOWN move";
-		second = "ESC menu";
+		first = "UP/DOWN move   ENTER choose";
+		second = "ESC back";
 	} else if (find_active(u)) {
 		/* The one hint that has to be here: nothing else on this screen says
 		 * the list is searchable. */
-		first = "type to narrow   ENTER choose";
-		second = "UP/DOWN move   ESC menu";
+		first = "type to search   ENTER choose";
+		second = "UP/DOWN move   ESC back";
 	} else if (u->mode == UI_MODE_TMPL && u->tmpl_step == UI_TMPL_STEP_RELATION) {
-		first = "ENTER choose   UP/DOWN move";
+		first = "UP/DOWN move   ENTER choose";
 		second = "ESC back";
 	} else if (u->mode == UI_MODE_TMPL) {
 		first = "ENTER next number   DEL erase";
@@ -1868,30 +1903,35 @@ static void draw_footer(const ui_t *u, uint16_t *fb)
 		first = "ENTER plot   DEL erase   ESC clear";
 		second = "LEFT/RIGHT history   UP/DOWN scroll";
 	} else {
-		first = "ENTER ask   DEL erase   ESC clear";
+		first = "ENTER ask   ESC clear   MENU menu";
 		second = "LEFT/RIGHT history   UP/DOWN scroll";
 	}
 	/* A full line is the one state the student cannot diagnose: the keys keep
 	 * working and the text stops appearing. Say it where the keys are listed,
 	 * and leave the second row alone so the rest of the hints stay put. */
-	if (full)
-		first = "Input full: DEL erase or ESC clear";
-	screen_text(fb, 4, UI_FOOTER_Y, first, full ? UI_ACCENT : UI_DIM);
-	screen_text(fb, 4, UI_FOOTER_Y + 11, second, UI_DIM);
+	if (full) {
+		screen_fill(fb, 0, UI_FOOTER_Y - 1, SCREEN_W, SCREEN_LINE_H + 1,
+		            UI_FG);
+		screen_text(fb, 4, UI_FOOTER_Y, "Input full: DEL erase or ESC clear",
+		            UI_BG);
+	} else {
+		screen_text(fb, 4, UI_FOOTER_Y, first, UI_FG);
+	}
+	screen_text(fb, 4, UI_FOOTER_Y + 11, second, UI_FG);
 	/* The answer screen has two pictures on offer, and neither is guessable
 	 * from the keypad, so the line that advertises them is the last text row
 	 * on the screen. A build without a model gets the warning there instead. */
 	if (u->mode == UI_MODE_ASK && call_has_diagram(u->last_call) &&
 	    graph_call_plottable(u->last_call))
 		screen_text(fb, 4, UI_FOOTER_Y + 22, "TAB diagram   VAR plot",
-		            UI_DIM);
+		            UI_FG);
 	else if (u->mode == UI_MODE_ASK && call_has_diagram(u->last_call))
-		screen_text(fb, 4, UI_FOOTER_Y + 22, "TAB diagram", UI_DIM);
+		screen_text(fb, 4, UI_FOOTER_Y + 22, "TAB diagram", UI_FG);
 	else if (u->mode == UI_MODE_ASK && graph_call_plottable(u->last_call))
-		screen_text(fb, 4, UI_FOOTER_Y + 22, "VAR plot", UI_DIM);
+		screen_text(fb, 4, UI_FOOTER_Y + 22, "VAR plot", UI_FG);
 	else if (u->mode == UI_MODE_ASK && !has_model(u))
 		screen_text(fb, 4, UI_FOOTER_Y + 22, "NO MODEL: ARITHMETIC ONLY",
-		            UI_ACCENT);
+		            UI_FG);
 }
 
 int ui_render(ui_t *u, uint16_t *fb)
@@ -1903,22 +1943,22 @@ int ui_render(ui_t *u, uint16_t *fb)
 	if (u->mode == UI_MODE_ASK && u->diagram &&
 	    diagram_render(u->last_call, fb, NULL, 0) == 0) {
 		screen_text(fb, 4, UI_FOOTER_Y - 6,
-		            "any key returns to the answer", UI_DIM);
+		            "any key returns to the answer", UI_FG);
 		return 0;
 	}
 	if (u->mode == UI_MODE_TMPL) {
 		if (u->tmpl_step == UI_TMPL_STEP_ARGS) {
 			draw_tmpl_form(u, fb);
-			screen_hline(fb, 0, UI_INPUT_Y - 4, SCREEN_W, UI_DIM);
+			screen_hline(fb, 0, UI_INPUT_Y - 4, SCREEN_W, UI_FG);
 			draw_tmpl_input(u, fb);
-			screen_hline(fb, 0, UI_INPUT_Y + 12, SCREEN_W, UI_DIM);
+			screen_hline(fb, 0, UI_INPUT_Y + 12, SCREEN_W, UI_FG);
 		} else {
 			draw_pick(u, fb);
 			/* The finder is the one pick screen with a line of its own. */
 			if (has_input(u)) {
-				screen_hline(fb, 0, UI_INPUT_Y - 4, SCREEN_W, UI_DIM);
+				screen_hline(fb, 0, UI_INPUT_Y - 4, SCREEN_W, UI_FG);
 				draw_input(u, fb);
-				screen_hline(fb, 0, UI_INPUT_Y + 12, SCREEN_W, UI_DIM);
+				screen_hline(fb, 0, UI_INPUT_Y + 12, SCREEN_W, UI_FG);
 			}
 		}
 		draw_footer(u, fb);
@@ -1930,9 +1970,9 @@ int ui_render(ui_t *u, uint16_t *fb)
 		draw_pane(u, fb);
 	}
 	if (has_input(u)) {
-		screen_hline(fb, 0, UI_INPUT_Y - 4, SCREEN_W, UI_DIM);
+		screen_hline(fb, 0, UI_INPUT_Y - 4, SCREEN_W, UI_FG);
 		draw_input(u, fb);
-		screen_hline(fb, 0, UI_INPUT_Y + 12, SCREEN_W, UI_DIM);
+		screen_hline(fb, 0, UI_INPUT_Y + 12, SCREEN_W, UI_FG);
 	}
 	draw_footer(u, fb);
 	hidden = u->nrows - (u->pane_top + UI_PANE_ROWS);

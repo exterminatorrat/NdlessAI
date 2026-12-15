@@ -29,14 +29,12 @@
  * would make the stamp worthless on whichever one nobody looked at. Bump the
  * stamp whenever a screen's behaviour changes.
  */
-#define SCREEN_TITLE "STEM HELPER"
-#define SCREEN_STAMP "V12"
+#define SCREEN_TITLE "NDLESS AI"
+#define SCREEN_STAMP "V13"
 
-/* Colour in 565, the format lcd_init(SCR_320x240_565) gives the program. */
+/* Strictly two colours: the whole interface is black and white. */
 #define SCREEN_WHITE 0xFFFFu
 #define SCREEN_BLACK 0x0000u
-#define SCREEN_DIM   0x8410u
-#define SCREEN_ACCENT 0x07E0u
 
 void screen_clear(uint16_t *fb, uint16_t c);
 void screen_px(uint16_t *fb, int x, int y, uint16_t c);

@@ -25,9 +25,6 @@
 
 #define UI_BG      SCREEN_BLACK
 #define UI_FG      SCREEN_WHITE
-#define UI_DIM     SCREEN_DIM
-#define UI_ACCENT  SCREEN_ACCENT
-#define UI_SCROLL  0x2104
 
 #define UI_MENU_N   7
 #define UI_MENU_Y   24
@@ -35,12 +32,38 @@
 static const char *const menu_items[UI_MENU_N] = {
 	"Ask a question",
 	"Solve by formula",
-	"Keypad help",
-	"Graph",
 	"By course",
 	"Find a relation",
+	"Graph",
+	"Help",
 	"Quit"
 };
+
+/*
+ * The first screen a student sees. It opens on the input line rather than a
+ * menu, so the main task is one keypress away: type and press ENTER.
+ */
+static const char *const welcome_page =
+	"Ask a word problem or type a sum.\n"
+	"\n"
+	"Examples:\n"
+	"  12 + 3 * 4\n"
+	"  solve x^2 - 5x + 6 = 0\n"
+	"  what is the kinetic energy of a\n"
+	"  5 kg ball at 12 m/s?\n"
+	"\n"
+	"MENU opens formulas, graph and help.";
+
+static const char *const welcome_nomodel =
+	"Type a calculation or an expression.\n"
+	"\n"
+	"Examples:\n"
+	"  12 + 3 * 4\n"
+	"  solve x^2 - 5x + 6 = 0\n"
+	"  integrate(x^2, 0, 3)\n"
+	"\n"
+	"Word problems need weights.bin.tns.\n"
+	"MENU opens formulas and graph.";
 
 /*
  * The typed forms the solver understands without the model. Kept as whole

@@ -8,7 +8,8 @@ all: data train
 # Without it, two of every five hand-written phrasings per relation are never
 # seen and the paraphrase gate reads about 39 points lower.
 data:
-	$(PY) python make_dataset.py --out $(DATA) --paraphrases 'fixtures/paraphrase_*.jsonl'
+	$(PY) python make_dataset.py --out $(DATA) --vocab 640 \
+		--paraphrases 'fixtures/*.jsonl' --chain-share 0.10
 
 # --seq 384 is the reading window, and it is one number in three places: here,
 # the packer's cap (seq + 1, in train.py) and the device's own SEQ in

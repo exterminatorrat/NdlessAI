@@ -291,6 +291,11 @@ int pipeline_init(pipeline_t *p, const char *weights_path, int seq)
 	p->model.seq = seq;
 	p->seq = seq;
 	p->margin_min = RELATION_MARGIN_MIN;
+	/* A question may answer with a plan, and the corpus now teaches that
+	 * format. The mask has to allow a second CALL or the decoder writes the
+	 * separator and then stops: the chain-capable model was observed emitting
+	 * "CALL h_from_ph 5 ;" with nothing after it. */
+	p->allow_chain = 1;
 	if (bpe_init(&p->tok) < 0)
 		goto fail;
 	if (qstate_init(&p->qs, &p->model, seq) < 0)

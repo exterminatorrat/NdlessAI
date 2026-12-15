@@ -644,6 +644,8 @@ class AtomsFromMass:
 
     @staticmethod
     def solve(mass, molar_mass):
+        if _exact(mass) <= 0 or _exact(molar_mass) <= 0:
+            raise ValueError("mass and molar mass must be positive")
         mant, e = AtomsFromMass._normalised(mass, molar_mass)
         return f"{dec_exact(mant)}e+{e:02d} atoms"
 
@@ -1200,3 +1202,1126 @@ class VseprBondAngle:
         if key not in VSEPR_ANGLES:
             raise ValueError(f"no single bond angle is tabulated for {key}")
         return dec_exact(VSEPR_ANGLES[key])
+
+
+def _kin_clean(value):
+    value = round(float(value), 6)
+    return int(value) if value.is_integer() else value
+
+
+@relation("stoich_rate", "chemistry",
+          ["rate", "coeff_given", "coeff_target"], exact=False,
+          step=dict(line="rate_B = rate_A * b / a", expr="@1 * @3 / @2"))
+class StoichRate:
+    @staticmethod
+    def gen(rng):
+        rate = rng.choice([0.01, 0.02, 0.04, 0.05, 0.1, 0.2])
+        coeff_given = rng.choice([1, 2, 3])
+        coeff_target = rng.choice([1, 2, 3])
+        return [rate, coeff_given, coeff_target], (
+            f"In a reaction whose balanced equation gives the first species a "
+            f"coefficient of {coeff_given} and the second a coefficient of "
+            f"{coeff_target}, the first species is consumed at {rate} M/s. "
+            f"Find the rate of formation of the second species.")
+
+    @staticmethod
+    def solve(rate, coeff_given, coeff_target):
+        if _exact(coeff_given) <= 0 or _exact(coeff_target) <= 0:
+            raise ValueError("coefficients must be positive")
+        return (f"{dec_exact(_exact(rate) * _exact(coeff_target) / _exact(coeff_given))}"
+                f" M/s")
+
+
+@relation("avg_rate_coeff", "chemistry",
+          ["change", "time", "coeff"], exact=False,
+          step=dict(line="rate = change / (coeff * time)", expr="@1 / (@2 * @3)"))
+class AvgRateCoeff:
+    @staticmethod
+    def gen(rng):
+        change = rng.choice([0.1, 0.2, 0.4, 0.5, 1])
+        time = rng.choice([10, 20, 25, 50, 100])
+        coeff = rng.choice([1, 2, 3])
+        return [change, time, coeff], (
+            f"A reactant whose stoichiometric coefficient in the balanced "
+            f"equation is {coeff} falls in concentration by {change} M over "
+            f"{time} s. What is the average rate of the reaction?")
+
+    @staticmethod
+    def solve(change, time, coeff):
+        if _exact(time) <= 0 or _exact(coeff) <= 0:
+            raise ValueError("time and coefficient must be positive")
+        return (f"{dec_exact(_exact(change) / (_exact(time) * _exact(coeff)))}"
+                f" M/s")
+
+
+@relation("order_from_rates", "chemistry",
+          ["c1", "r1", "c2", "r2"], exact=False,
+          step=dict(line="order = ln(r2/r1) / ln(c2/c1)",
+                    expr="ln(@4 / @2) / ln(@3 / @1)"))
+class OrderFromRates:
+    @staticmethod
+    def gen(rng):
+        order = rng.choice([0, 1, 2])
+        factor = rng.choice([2, 3, 4])
+        c1 = rng.choice([0.1, 0.2, 0.5])
+        c2 = _kin_clean(c1 * factor)
+        r1 = rng.choice([0.01, 0.02, 0.05, 0.1])
+        r2 = _kin_clean(r1 * factor ** order)
+        return [c1, r1, c2, r2], (
+            f"In trial 1 the concentration of reactant A is {c1} M and the "
+            f"initial rate is {r1} M/s. In trial 2 the concentration of A is "
+            f"{c2} M and the initial rate is {r2} M/s. Find the reaction order "
+            f"with respect to A.")
+
+    @staticmethod
+    def solve(c1, r1, c2, r2):
+        if _exact(c1) == _exact(c2) or _exact(r1) <= 0 or _exact(r2) <= 0:
+            raise ValueError("concentrations must differ and rates must be positive")
+        return dec(sp.log(_exact(r2) / _exact(r1)) / sp.log(_exact(c2) / _exact(c1)))
+
+
+@relation("order_from_factor", "chemistry",
+          ["f_conc", "f_rate"], exact=False,
+          step=dict(line="order = ln(rate factor) / ln(concentration factor)",
+                    expr="ln(@2) / ln(@1)"))
+class OrderFromFactor:
+    @staticmethod
+    def gen(rng):
+        f_conc = rng.choice([2, 3, 4, 0.5])
+        order = rng.choice([0, 1, 2])
+        f_rate = _kin_clean(f_conc ** order)
+        return [f_conc, f_rate], (
+            f"When the concentration of a reactant is multiplied by {f_conc}, "
+            f"the rate of the reaction is multiplied by {f_rate}. What is the "
+            f"reaction order with respect to that reactant?")
+
+    @staticmethod
+    def solve(f_conc, f_rate):
+        if _exact(f_conc) == 1 or _exact(f_conc) <= 0 or _exact(f_rate) <= 0:
+            raise ValueError("concentration factor must be positive and not one")
+        return dec(sp.log(_exact(f_rate)) / sp.log(_exact(f_conc)))
+
+
+@relation("rate_law_rate", "chemistry",
+          ["k", "cA", "oA", "cB", "oB"], exact=False,
+          step=dict(line="rate = k[A]^a[B]^b", expr="@1 * @2^@3 * @4^@5"))
+class RateLawRate:
+    @staticmethod
+    def gen(rng):
+        k = rng.choice([0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+        cA = rng.choice([0.1, 0.2, 0.25, 0.5, 1])
+        cB = rng.choice([0.1, 0.2, 0.25, 0.5, 1])
+        oA = rng.choice([0, 1, 2])
+        oB = rng.choice([0, 1, 2])
+        while oA == 0 and oB == 0:
+            oB = rng.choice([0, 1, 2])
+        return [k, cA, oA, cB, oB], (
+            f"A reaction has the rate law rate = k[A]^{oA}[B]^{oB} with "
+            f"k = {k}. Find the reaction rate when [A] = {cA} M and "
+            f"[B] = {cB} M.")
+
+    @staticmethod
+    def solve(k, cA, oA, cB, oB):
+        for order in (oA, oB):
+            if int(order) != order or not 0 <= int(order) <= 4:
+                raise ValueError("orders must be integers from 0 to 4")
+        if _exact(cA) <= 0 or _exact(cB) <= 0:
+            raise ValueError("concentrations must be positive")
+        value = (_exact(k) * _exact(cA) ** int(oA) * _exact(cB) ** int(oB))
+        return f"{dec_exact(value)} M/s"
+
+
+@relation("rate_constant", "chemistry",
+          ["rate", "cA", "oA", "cB", "oB"], exact=False,
+          step=dict(line="k = rate / ([A]^a[B]^b)",
+                    expr="@1 / (@2^@3 * @4^@5)"))
+class RateConstant:
+    @staticmethod
+    def gen(rng):
+        k = rng.choice([0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+        cA = rng.choice([0.1, 0.2, 0.25, 0.5, 1])
+        cB = rng.choice([0.1, 0.2, 0.25, 0.5, 1])
+        oA = rng.choice([0, 1, 2])
+        oB = rng.choice([0, 1, 2])
+        while not (1 <= oA + oB <= 3):
+            oA = rng.choice([0, 1, 2])
+            oB = rng.choice([0, 1, 2])
+        rate = _kin_clean(k * cA ** oA * cB ** oB)
+        return [rate, cA, oA, cB, oB], (
+            f"The initial rate of a reaction is {rate} M/s when [A] = {cA} M "
+            f"and [B] = {cB} M. The reaction is order {oA} in A and order "
+            f"{oB} in B. Find the rate constant.")
+
+    @staticmethod
+    def solve(rate, cA, oA, cB, oB):
+        for order in (oA, oB):
+            if int(order) != order or not 0 <= int(order) <= 4:
+                raise ValueError("orders must be integers from 0 to 4")
+        order = int(oA) + int(oB)
+        if order < 0 or order > 3:
+            raise ValueError("overall order outside 0..3")
+        if _exact(cA) <= 0 or _exact(cB) <= 0:
+            raise ValueError("concentrations must be positive")
+        value = _exact(rate) / (_exact(cA) ** int(oA) * _exact(cB) ** int(oB))
+        unit = {0: "M/s", 1: "1/s", 2: "L/(mol s)",
+                3: "L^2/(mol^2 s)"}[order]
+        return f"{dec_exact(value)} {unit}"
+
+
+@relation("elementary_rate", "chemistry",
+          ["k", "conc", "coeff"], exact=False,
+          step=dict(line="rate = k[A]^m", expr="@1 * @2^@3"))
+class ElementaryRate:
+    @staticmethod
+    def gen(rng):
+        k = rng.choice([0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+        conc = rng.choice([0.1, 0.2, 0.25, 0.5, 1])
+        coeff = rng.choice([1, 2, 3])
+        return [k, conc, coeff], (
+            f"An elementary step has rate constant {k} and is order {coeff} "
+            f"in reactant A. Find its rate when [A] = {conc} M.")
+
+    @staticmethod
+    def solve(k, conc, coeff):
+        if int(coeff) != coeff or not 0 <= int(coeff) <= 4:
+            raise ValueError("order must be an integer from 0 to 4")
+        if _exact(conc) <= 0:
+            raise ValueError("concentration must be positive")
+        return (f"{dec_exact(_exact(k) * _exact(conc) ** int(coeff))}"
+                f" M/s")
+
+
+@relation("first_order_conc", "chemistry",
+          ["c0", "k", "t"], exact=False,
+          step=dict(line="[A]t = [A]0 * e^(-k*t)", expr="@1 * exp(-@2 * @3)"))
+class FirstOrderConc:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1])
+        k = rng.choice([0.01, 0.02, 0.05, 0.1])
+        t = rng.choice([10, 20, 30, 50, 60])
+        return [c0, k, t], (
+            f"A first-order reaction starts at [A]0 = {c0} M with rate "
+            f"constant k = {k} per second. What is the concentration of A "
+            f"after {t} s?")
+
+    @staticmethod
+    def solve(c0, k, t):
+        if _exact(c0) < 0 or _exact(k) < 0 or _exact(t) < 0:
+            raise ValueError("c0, k and t must be non-negative")
+        return f"{dec(_exact(c0) * sp.exp(-_exact(k) * _exact(t)))} M"
+
+
+@relation("first_order_time", "chemistry",
+          ["c0", "ct", "k"], exact=False,
+          step=dict(line="t = ln([A]0/[A]t) / k", expr="ln(@1 / @2) / @3"))
+class FirstOrderTime:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1])
+        ratio = rng.choice([2, 4, 5, 10])
+        ct = _kin_clean(c0 / ratio)
+        k = rng.choice([0.01, 0.02, 0.05, 0.1])
+        return [c0, ct, k], (
+            f"A first-order reaction has an initial concentration of {c0} M "
+            f"and a rate constant of {k} per second. How long does it take "
+            f"for the concentration to fall to {ct} M?")
+
+    @staticmethod
+    def solve(c0, ct, k):
+        if _exact(c0) <= 0 or _exact(ct) <= 0 or _exact(k) <= 0:
+            raise ValueError("concentrations and k must be positive")
+        return f"{dec(sp.log(_exact(c0) / _exact(ct)) / _exact(k))} s"
+
+
+@relation("first_order_k", "chemistry",
+          ["c0", "ct", "t"], exact=False,
+          step=dict(line="k = ln([A]0/[A]t) / t", expr="ln(@1 / @2) / @3"))
+class FirstOrderK:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1])
+        ratio = rng.choice([2, 4, 5, 10])
+        ct = _kin_clean(c0 / ratio)
+        t = rng.choice([10, 20, 30, 50, 100])
+        return [c0, ct, t], (
+            f"In a first-order reaction the concentration falls from {c0} M "
+            f"to {ct} M over {t} s. Find the rate constant.")
+
+    @staticmethod
+    def solve(c0, ct, t):
+        if _exact(c0) <= 0 or _exact(ct) <= 0 or _exact(t) <= 0:
+            raise ValueError("concentrations and time must be positive")
+        return f"{dec(sp.log(_exact(c0) / _exact(ct)) / _exact(t))} 1/s"
+
+
+@relation("first_order_half", "chemistry",
+          ["k"], exact=False,
+          step=dict(line="t1/2 = ln(2) / k", expr="ln(2) / @1"))
+class FirstOrderHalf:
+    @staticmethod
+    def gen(rng):
+        k = rng.choice([0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+        return [k], (
+            f"A reaction is first order with rate constant k = {k} per "
+            f"second. Find its half-life.")
+
+    @staticmethod
+    def solve(k):
+        if _exact(k) <= 0:
+            raise ValueError("k must be positive")
+        return f"{dec(sp.log(2) / _exact(k))} s"
+
+
+@relation("second_order_conc", "chemistry",
+          ["c0", "k", "t"], exact=False,
+          step=dict(line="1/[A]t = 1/[A]0 + k*t",
+                    expr="1 / (1 / @1 + @2 * @3)"))
+class SecondOrderConc:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1])
+        k = rng.choice([0.05, 0.1, 0.2, 0.5])
+        t = rng.choice([10, 20, 30, 50])
+        return [c0, k, t], (
+            f"A second-order reaction begins with [A]0 = {c0} M and has rate "
+            f"constant {k} L/(mol s). Find [A] after {t} s.")
+
+    @staticmethod
+    def solve(c0, k, t):
+        if _exact(c0) <= 0 or _exact(k) < 0 or _exact(t) < 0:
+            raise ValueError("invalid second-order inputs")
+        value = 1 / (1 / _exact(c0) + _exact(k) * _exact(t))
+        return f"{dec_exact(value)} M"
+
+
+@relation("second_order_half", "chemistry",
+          ["c0", "k"], exact=False,
+          step=dict(line="t1/2 = 1 / (k * [A]0)", expr="1 / (@2 * @1)"))
+class SecondOrderHalf:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1])
+        k = rng.choice([0.05, 0.1, 0.2, 0.5])
+        return [c0, k], (
+            f"A second-order reaction has initial concentration {c0} M and "
+            f"rate constant {k} L/(mol s). Find its half-life.")
+
+    @staticmethod
+    def solve(c0, k):
+        if _exact(c0) <= 0 or _exact(k) <= 0:
+            raise ValueError("inputs must be positive")
+        return f"{dec_exact(1 / (_exact(k) * _exact(c0)))} s"
+
+
+@relation("second_order_k", "chemistry",
+          ["c0", "ct", "t"], exact=False,
+          step=dict(line="k = (1/[A]t - 1/[A]0) / t",
+                    expr="(1 / @2 - 1 / @1) / @3"))
+class SecondOrderK:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.2, 0.5, 1])
+        k = rng.choice([0.05, 0.1, 0.2, 0.5])
+        t = rng.choice([10, 20, 30, 40])
+        ct = _kin_clean(1 / (1 / c0 + k * t))
+        return [c0, ct, t], (
+            f"In a second-order reaction the concentration falls from {c0} M "
+            f"to {ct} M over {t} s. Find the rate constant.")
+
+    @staticmethod
+    def solve(c0, ct, t):
+        if _exact(c0) <= 0 or _exact(ct) <= 0 or _exact(t) <= 0:
+            raise ValueError("inputs must be positive")
+        value = (1 / _exact(ct) - 1 / _exact(c0)) / _exact(t)
+        return f"{dec_exact(value)} L/(mol s)"
+
+
+@relation("zero_order_conc", "chemistry",
+          ["c0", "k", "t"], exact=False,
+          step=dict(line="[A]t = [A]0 - k*t", expr="@1 - @2 * @3"))
+class ZeroOrderConc:
+    @staticmethod
+    def gen(rng):
+        c0, k, t = rng.choice([
+            (c0, k, t)
+            for c0 in [0.2, 0.5, 1]
+            for k in [0.005, 0.01, 0.02]
+            for t in [10, 20, 30, 50]
+            if _kin_clean(k * t) < c0
+        ])
+        return [c0, k, t], (
+            f"A zero-order reaction starts with [A]0 = {c0} M and has rate "
+            f"constant {k} M/s. What is [A] after {t} s?")
+
+    @staticmethod
+    def solve(c0, k, t):
+        if _exact(c0) < 0 or _exact(k) < 0 or _exact(t) < 0:
+            raise ValueError("invalid zero-order inputs")
+        return f"{dec_exact(_exact(c0) - _exact(k) * _exact(t))} M"
+
+
+@relation("zero_order_half", "chemistry",
+          ["c0", "k"], exact=False,
+          step=dict(line="t1/2 = [A]0 / (2*k)", expr="@1 / (2 * @2)"))
+class ZeroOrderHalf:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.2, 0.5, 1])
+        k = rng.choice([0.005, 0.01, 0.02, 0.05])
+        return [c0, k], (
+            f"A zero-order reaction has initial concentration {c0} M and "
+            f"rate constant {k} M/s. Find its half-life.")
+
+    @staticmethod
+    def solve(c0, k):
+        if _exact(c0) <= 0 or _exact(k) <= 0:
+            raise ValueError("inputs must be positive")
+        return f"{dec_exact(_exact(c0) / (2 * _exact(k)))} s"
+
+
+@relation("zero_order_k", "chemistry",
+          ["c0", "ct", "t"], exact=False,
+          step=dict(line="k = ([A]0 - [A]t) / t", expr="(@1 - @2) / @3"))
+class ZeroOrderK:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.2, 0.5, 1])
+        ct = rng.choice([0.05, 0.1, 0.2, 0.3])
+        while ct >= c0:
+            ct = rng.choice([0.05, 0.1, 0.2, 0.3])
+        t = rng.choice([10, 20, 30, 50])
+        return [c0, ct, t], (
+            f"In a zero-order reaction the concentration falls from {c0} M "
+            f"to {ct} M over {t} s. Find the rate constant.")
+
+    @staticmethod
+    def solve(c0, ct, t):
+        if _exact(t) <= 0:
+            raise ValueError("time must be positive")
+        return f"{dec_exact((_exact(c0) - _exact(ct)) / _exact(t))} M/s"
+
+
+@relation("order_from_half_life", "chemistry",
+          ["t1", "c1", "t2", "c2"], exact=False,
+          step=dict(line="n = 1 - ln(t2/t1) / ln(c2/c1)",
+                    expr="1 - ln(@3 / @1) / ln(@4 / @2)"))
+class OrderFromHalfLife:
+    @staticmethod
+    def gen(rng):
+        order = rng.choice([0, 1, 2])
+        factor = rng.choice([2, 3, 4])
+        c1 = rng.choice([0.1, 0.2, 0.5])
+        c2 = _kin_clean(c1 * factor)
+        t1 = rng.choice([20, 30, 40, 60, 100, 120])
+        t2 = _kin_clean(t1 * factor ** (1 - order))
+        while t2 < 0.01:
+            t1 *= 2
+            t2 = _kin_clean(t1 * factor ** (1 - order))
+        return [t1, c1, t2, c2], (
+            f"Two trials of a reaction start at different concentrations. "
+            f"When the initial concentration is {c1} M the half-life is "
+            f"{t1} s; when it is {c2} M the half-life is {t2} s. Find the "
+            f"reaction order.")
+
+    @staticmethod
+    def solve(t1, c1, t2, c2):
+        if _exact(t1) <= 0 or _exact(t2) <= 0 or _exact(c1) <= 0 or _exact(c2) <= 0:
+            raise ValueError("inputs must be positive")
+        if _exact(c1) == _exact(c2):
+            raise ValueError("concentrations must differ")
+        return dec(1 - sp.log(_exact(t2) / _exact(t1)) / sp.log(_exact(c2) / _exact(c1)))
+
+
+@relation("arrhenius_ea", "chemistry",
+          ["k1", "k2", "T1", "T2"], exact=False,
+          step=dict(line="Ea = R*ln(k2/k1) / (1/T1 - 1/T2)",
+                    expr="8.314 * ln(@2 / @1) / (1 / @3 - 1 / @4) / 1000"))
+class ArrheniusEa:
+    @staticmethod
+    def gen(rng):
+        k1 = rng.choice([0.01, 0.02, 0.05, 0.1])
+        factor = rng.choice([2, 4, 5, 8, 10])
+        k2 = _kin_clean(k1 * factor)
+        T1 = rng.choice([298, 300, 310, 320])
+        T2 = T1 + rng.choice([10, 20, 25])
+        return [k1, k2, T1, T2], (
+            f"The rate constant of a reaction is {k1} per second at {T1} K "
+            f"and {k2} per second at {T2} K. Find the activation energy in "
+            f"kJ/mol.")
+
+    @staticmethod
+    def solve(k1, k2, T1, T2):
+        if _exact(k1) <= 0 or _exact(k2) <= 0 or _exact(T1) <= 0 or _exact(T2) <= 0:
+            raise ValueError("inputs must be positive")
+        if _exact(T1) == _exact(T2):
+            raise ValueError("temperatures must differ")
+        ea = 8.314 * sp.log(_exact(k2) / _exact(k1)) / (1 / _exact(T1) - 1 / _exact(T2)) / 1000
+        return f"{dec(ea)} kJ/mol"
+
+
+@relation("arrhenius_k2", "chemistry",
+          ["k1", "ea", "T1", "T2"], exact=False,
+          step=dict(line="k2 = k1 * e^(-Ea/R * (1/T2 - 1/T1))",
+                    expr="@1 * exp(-@2 * 1000 / 8.314 * (1 / @4 - 1 / @3))"))
+class ArrheniusK2:
+    @staticmethod
+    def gen(rng):
+        k1 = rng.choice([0.01, 0.02, 0.05, 0.1])
+        ea = rng.choice([30, 40, 50, 60, 75])
+        T1 = rng.choice([300, 310, 320, 350])
+        T2 = T1 + rng.choice([-20, -10, 10, 20])
+        return [k1, ea, T1, T2], (
+            f"A reaction has rate constant {k1} per second at {T1} K and an "
+            f"activation energy of {ea} kJ/mol. Find the rate constant at "
+            f"{T2} K.")
+
+    @staticmethod
+    def solve(k1, ea, T1, T2):
+        if _exact(k1) <= 0 or _exact(T1) <= 0 or _exact(T2) <= 0:
+            raise ValueError("inputs must be positive")
+        value = _exact(k1) * sp.exp(-_exact(ea) * 1000 / sp.Rational(8314, 1000) *
+                                    (1 / _exact(T2) - 1 / _exact(T1)))
+        return f"{dec(value)} 1/s"
+
+
+@relation("arrhenius_k", "chemistry",
+          ["A", "ea", "T"], exact=False,
+          step=dict(line="k = A * e^(-Ea/(R*T))",
+                    expr="@1 * exp(-@2 * 1000 / (8.314 * @3))"))
+class ArrheniusK:
+    @staticmethod
+    def gen(rng):
+        A = rng.choice([10000, 50000, 100000, 500000, 1000000])
+        ea = rng.choice([20, 25, 30, 35])
+        T = rng.choice([450, 500, 550, 600])
+        return [A, ea, T], (
+            f"A reaction has Arrhenius pre-exponential factor {A} per second "
+            f"and activation energy {ea} kJ/mol. Find the rate constant at "
+            f"{T} K.")
+
+    @staticmethod
+    def solve(A, ea, T):
+        if _exact(A) <= 0 or _exact(T) <= 0:
+            raise ValueError("inputs must be positive")
+        value = _exact(A) * sp.exp(-_exact(ea) * 1000 / (sp.Rational(8314, 1000) *
+                                                        _exact(T)))
+        return f"{dec(value)} 1/s"
+
+
+@relation("arrhenius_fraction", "chemistry",
+          ["ea", "T"], exact=False,
+          step=dict(line="f = e^(-Ea/(R*T))",
+                    expr="exp(-@1 * 1000 / (8.314 * @2))"))
+class ArrheniusFraction:
+    @staticmethod
+    def gen(rng):
+        ea = rng.choice([20, 25, 30, 35])
+        T = rng.choice([450, 500, 550, 600])
+        return [ea, T], (
+            f"For a reaction with activation energy {ea} kJ/mol at {T} K, "
+            f"what fraction of collisions has enough energy to react?")
+
+    @staticmethod
+    def solve(ea, T):
+        if _exact(T) <= 0:
+            raise ValueError("temperature must be positive")
+        return dec(sp.exp(-_exact(ea) * 1000 /
+                          (sp.Rational(8314, 1000) * _exact(T))))
+
+
+@relation("ea_from_slope", "chemistry",
+          ["slope"], exact=False,
+          step=dict(line="Ea = -slope * R", expr="-@1 * 8.314 / 1000"))
+class EaFromSlope:
+    @staticmethod
+    def gen(rng):
+        slope = rng.choice([-12000, -10000, -8000, -6000, -5000, -4000])
+        return [slope], (
+            f"An Arrhenius plot of ln k against 1/T has a slope of {slope} K. "
+            f"Find the activation energy in kJ/mol.")
+
+    @staticmethod
+    def solve(slope):
+        return f"{dec_exact(-_exact(slope) * sp.Rational(8314, 1000) / 1000)} kJ/mol"
+
+
+@relation("profile_enthalpy", "chemistry",
+          ["ea_fwd", "ea_rev"], exact=False,
+          step=dict(line="dH = Ea(forward) - Ea(reverse)", expr="@1 - @2"))
+class ProfileEnthalpy:
+    @staticmethod
+    def gen(rng):
+        ea_fwd = rng.choice([40, 50, 60, 75, 80, 100])
+        ea_rev = rng.choice([20, 30, 40, 50, 60, 75])
+        return [ea_fwd, ea_rev], (
+            f"A reaction energy profile has a forward activation energy of "
+            f"{ea_fwd} kJ/mol and a reverse activation energy of {ea_rev} "
+            f"kJ/mol. Find the enthalpy change of the reaction in kJ/mol.")
+
+    @staticmethod
+    def solve(ea_fwd, ea_rev):
+        return f"{dec_exact(_exact(ea_fwd) - _exact(ea_rev))} kJ/mol"
+
+
+@relation("second_order_time", "chemistry",
+          ["c0", "ct", "k"], exact=False,
+          step=dict(line="t = (1/[A]t - 1/[A]0) / k",
+                    expr="(1 / @2 - 1 / @1) / @3"))
+class SecondOrderTime:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.5, 1])
+        ct = rng.choice([0.1, 0.2, 0.25])
+        k = rng.choice([0.05, 0.1, 0.2, 0.5])
+        return [c0, ct, k], (
+            f"In a second-order reaction the concentration falls from {c0} M "
+            f"to {ct} M with rate constant {k} L/(mol s). How long does this "
+            f"take?")
+
+    @staticmethod
+    def solve(c0, ct, k):
+        if _exact(c0) <= 0 or _exact(ct) <= 0 or _exact(k) <= 0:
+            raise ValueError("inputs must be positive")
+        value = (1 / _exact(ct) - 1 / _exact(c0)) / _exact(k)
+        return f"{dec_exact(value)} s"
+
+
+@relation("zero_order_time", "chemistry",
+          ["c0", "ct", "k"], exact=False,
+          step=dict(line="t = ([A]0 - [A]t) / k", expr="(@1 - @2) / @3"))
+class ZeroOrderTime:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.2, 0.5, 1])
+        ct = rng.choice([0.05, 0.1, 0.2, 0.3])
+        while ct >= c0:
+            ct = rng.choice([0.05, 0.1, 0.2, 0.3])
+        k = rng.choice([0.005, 0.01, 0.02, 0.05])
+        return [c0, ct, k], (
+            f"A zero-order reaction falls in concentration from {c0} M to "
+            f"{ct} M with rate constant {k} M/s. How long does this take?")
+
+    @staticmethod
+    def solve(c0, ct, k):
+        if _exact(k) <= 0:
+            raise ValueError("rate constant must be positive")
+        return f"{dec_exact((_exact(c0) - _exact(ct)) / _exact(k))} s"
+
+
+@relation("avg_atomic_mass", "chemistry",
+          ["mass1", "abundance1", "mass2", "abundance2"], exact=False,
+          step=dict(line="avg mass = (m1*a1 + m2*a2) / 100",
+                    expr="(@1 * @2 + @3 * @4) / 100"))
+class AvgAtomicMass:
+    @staticmethod
+    def gen(rng):
+        mass1 = rng.choice([10, 12, 14, 16, 23, 35, 52, 63])
+        mass2 = mass1 + rng.choice([1, 2, 3])
+        abundance1 = rng.choice([50, 60, 70, 75, 80, 90])
+        abundance2 = 100 - abundance1
+        return [mass1, abundance1, mass2, abundance2], (
+            f"An element has two isotopes: one with mass {mass1} amu and "
+            f"percent abundance {abundance1}%, and another with mass {mass2} "
+            f"amu and percent abundance {abundance2}%. Find its average "
+            f"atomic mass in amu.")
+
+    @staticmethod
+    def solve(mass1, abundance1, mass2, abundance2):
+        value = (_exact(mass1) * _exact(abundance1) +
+                 _exact(mass2) * _exact(abundance2)) / 100
+        return f"{dec_exact(value)} amu"
+
+
+@relation("effective_nuclear_charge", "chemistry",
+          ["Z", "shielding"], exact=False,
+          step=dict(line="Z_eff = Z - shielding", expr="@1 - @2"))
+class EffectiveNuclearCharge:
+    @staticmethod
+    def gen(rng):
+        Z = rng.randint(3, 20)
+        shielding = rng.randint(1, Z - 1)
+        return [Z, shielding], (
+            f"An electron in an atom with atomic number {Z} experiences "
+            f"shielding from core electrons equal to {shielding}. Estimate "
+            f"the effective nuclear charge.")
+
+    @staticmethod
+    def solve(Z, shielding):
+        return dec_exact(_exact(Z) - _exact(shielding))
+
+
+@relation("formal_charge", "chemistry",
+          ["valence", "nonbonding", "bonds"], exact=False,
+          step=dict(line="FC = valence - nonbonding - bonds",
+                    expr="@1 - @2 - @3"))
+class FormalCharge:
+    @staticmethod
+    def gen(rng):
+        valence = rng.choice([4, 5, 6, 7])
+        nonbonding = rng.choice([0, 2, 4, 6])
+        bonds = rng.choice([1, 2, 3, 4])
+        return [valence, nonbonding, bonds], (
+            f"A Lewis structure gives an atom {valence} valence electrons, "
+            f"{nonbonding} nonbonding electrons, and {bonds} bonds. Calculate "
+            f"the formal charge on that atom.")
+
+    @staticmethod
+    def solve(valence, nonbonding, bonds):
+        return dec_exact(_exact(valence) - _exact(nonbonding) - _exact(bonds))
+
+
+@relation("bond_order", "chemistry",
+          ["bonding", "antibonding"], exact=False,
+          step=dict(line="bond order = (bonding - antibonding) / 2",
+                    expr="(@1 - @2) / 2"))
+class BondOrder:
+    @staticmethod
+    def gen(rng):
+        bonding = rng.choice([2, 4, 6, 8, 10])
+        antibonding = rng.choice([0, 2, 4, 6, 8])
+        while antibonding > bonding:
+            antibonding = rng.choice([0, 2, 4, 6, 8])
+        return [bonding, antibonding], (
+            f"A molecular orbital diagram places {bonding} electrons in "
+            f"bonding orbitals and {antibonding} in antibonding orbitals. "
+            f"Find the bond order.")
+
+    @staticmethod
+    def solve(bonding, antibonding):
+        return dec_exact((_exact(bonding) - _exact(antibonding)) / 2)
+
+
+@relation("unit_cell_density", "chemistry",
+          ["Z", "molar_mass", "edge_pm"], exact=False,
+          step=dict(line="density = Z*M / (N_A*a^3)",
+                    expr="@1 * @2 * 1e7 / (6.022 * @3^3)"))
+class UnitCellDensity:
+    @staticmethod
+    def gen(rng):
+        Z = rng.choice([1, 2, 4])
+        molar_mass = rng.choice([23, 27, 40, 56, 63.5, 108, 197])
+        edge_pm = rng.choice([200, 300, 350, 400, 500, 600])
+        return [Z, molar_mass, edge_pm], (
+            f"A cubic unit cell contains {Z} atoms, the element has molar "
+            f"mass {molar_mass} g/mol, and the cell edge is {edge_pm} pm. "
+            f"Calculate the density in g/cm^3.")
+
+    @staticmethod
+    def solve(Z, molar_mass, edge_pm):
+        if _exact(edge_pm) <= 0:
+            raise ValueError("edge length must be positive")
+        a = _exact(edge_pm)
+        value = (_exact(Z) * _exact(molar_mass) * sp.Rational(5000000000, 1) /
+                 (3011 * a ** 3))
+        return f"{dec_exact(value)} g/cm^3"
+
+
+@relation("graham_effusion", "chemistry",
+          ["m1", "m2"], exact=False,
+          step=dict(line="rate1/rate2 = sqrt(M2/M1)", expr="sqrt(@2 / @1)"))
+class GrahamEffusion:
+    @staticmethod
+    def gen(rng):
+        m1 = rng.choice([2, 4, 16, 18, 28, 32, 44, 64])
+        m2 = rng.choice([2, 4, 16, 18, 28, 32, 44, 64])
+        while m2 == m1:
+            m2 = rng.choice([2, 4, 16, 18, 28, 32, 44, 64])
+        return [m1, m2], (
+            f"Two gases have molar masses {m1} g/mol and {m2} g/mol. "
+            f"Find the ratio of the effusion rate of the first gas to that "
+            f"of the second gas.")
+
+    @staticmethod
+    def solve(m1, m2):
+        if _exact(m1) <= 0 or _exact(m2) <= 0:
+            raise ValueError("molar masses must be positive")
+        r = _exact(m2) / _exact(m1)
+        root = math.isqrt(int(r.p) * 10 ** 12 // int(r.q))
+        return dec_exact(sp.Rational(root, 1000000))
+
+
+@relation("van_der_waals", "chemistry",
+          ["n", "V", "T", "a", "b"], exact=False,
+          step=dict(line="P = nRT/(V-nb) - a*n^2/V^2",
+                    expr="@1 * 0.08206 * @3 / (@2 - @1 * @5) - @4 * @1^2 / @2^2"))
+class VanDerWaals:
+    @staticmethod
+    def gen(rng):
+        n = rng.choice([0.5, 1, 2])
+        V = rng.choice([2, 5, 10])
+        T = rng.choice([273, 298, 300, 350])
+        a = rng.choice([0.034, 0.244, 1.39, 5.46])
+        b = rng.choice([0.0237, 0.0391, 0.0428, 0.0651])
+        return [n, V, T, a, b], (
+            f"A gas sample of {n} mol occupies {V} L at {T} K. Its van der "
+            f"Waals constants are a = {a} L^2 atm/mol^2 and b = {b} L/mol. "
+            f"Find the pressure in atm.")
+
+    @staticmethod
+    def solve(n, V, T, a, b):
+        if _exact(V) <= _exact(n) * _exact(b):
+            raise ValueError("volume too small for b term")
+        r = _exact("0.08206")
+        value = (_exact(n) * r * _exact(T) / (_exact(V) - _exact(n) * _exact(b))
+                 - _exact(a) * _exact(n) ** 2 / _exact(V) ** 2)
+        return f"{dec_exact(value)} atm"
+
+
+@relation("heating_curve_energy", "chemistry",
+          ["m", "c", "dT", "L"], exact=False,
+          step=dict(line="q = m*c*dT + m*L", expr="@1 * @2 * @3 + @1 * @4"))
+class HeatingCurveEnergy:
+    @staticmethod
+    def gen(rng):
+        m = rng.choice([10, 20, 50, 100])
+        c = rng.choice([0.45, 0.9, 2.1, 4.18])
+        dT = rng.choice([10, 20, 25, 50])
+        L = rng.choice([67.2, 226, 334, 2260])
+        return [m, c, dT, L], (
+            f"A {m} g sample with specific heat {c} J/(g C) is warmed by "
+            f"{dT} C and then changes phase with latent heat {L} J/g. Find "
+            f"the total energy required in J.")
+
+    @staticmethod
+    def solve(m, c, dT, L):
+        return f"{dec_exact(_exact(m) * _exact(c) * _exact(dT) + _exact(m) * _exact(L))} J"
+
+
+@relation("titration_volume", "chemistry",
+          ["c_acid", "v_acid", "c_base", "ratio"], exact=False,
+          step=dict(line="V_base = c_acid*v_acid*ratio/c_base",
+                    expr="@1 * @2 * @4 / @3"))
+class TitrationVolume:
+    @staticmethod
+    def gen(rng):
+        c_acid = rng.choice([0.1, 0.2, 0.5, 1])
+        v_acid = rng.choice([10, 20, 25, 50])
+        c_base = rng.choice([0.1, 0.2, 0.5, 1])
+        ratio = rng.choice([1, 2, 3])
+        return [c_acid, v_acid, c_base, ratio], (
+            f"A {v_acid} mL sample of acid at {c_acid} M is titrated with "
+            f"{c_base} M base. The reaction requires {ratio} mol of base per "
+            f"mol of acid. Find the volume of base needed in mL.")
+
+    @staticmethod
+    def solve(c_acid, v_acid, c_base, ratio):
+        if _exact(c_base) <= 0:
+            raise ValueError("base concentration must be positive")
+        return f"{dec_exact(_exact(c_acid) * _exact(v_acid) * _exact(ratio) / _exact(c_base))} mL"
+
+
+@relation("electrons_transferred", "chemistry",
+          ["initial_ox", "final_ox", "atoms"], exact=False,
+          step=dict(line="electrons = |final - initial| * atoms",
+                    expr="abs(@2 - @1) * @3"))
+class ElectronsTransferred:
+    @staticmethod
+    def gen(rng):
+        initial_ox = rng.choice([0, 1, 2, 3])
+        final_ox = rng.choice([0, 1, 2, 3, 4, 5])
+        while final_ox == initial_ox:
+            final_ox = rng.choice([0, 1, 2, 3, 4, 5])
+        atoms = rng.choice([1, 2, 3, 4])
+        return [initial_ox, final_ox, atoms], (
+            f"In a redox reaction an element changes oxidation state from "
+            f"{initial_ox} to {final_ox} in a species containing {atoms} "
+            f"atoms of that element. How many electrons are transferred in total?")
+
+    @staticmethod
+    def solve(initial_ox, final_ox, atoms):
+        return dec_exact(abs(_exact(final_ox) - _exact(initial_ox)) * _exact(atoms))
+
+
+@relation("hess_law", "chemistry",
+          ["dh1", "factor1", "dh2", "factor2"], exact=False,
+          step=dict(line="dH = f1*dH1 + f2*dH2", expr="@1 * @2 + @3 * @4"))
+class HessLaw:
+    @staticmethod
+    def gen(rng):
+        dh1 = rng.choice([-500, -400, -250, -100, 100, 250, 400])
+        dh2 = rng.choice([-300, -200, -100, 100, 200, 300])
+        factor1 = rng.choice([0.5, 1, 2])
+        factor2 = rng.choice([0.5, 1, 2])
+        return [dh1, factor1, dh2, factor2], (
+            f"A reaction is the sum of two steps. Step 1 has enthalpy change "
+            f"{dh1} kJ/mol and is multiplied by {factor1}; step 2 has enthalpy "
+            f"change {dh2} kJ/mol and is multiplied by {factor2}. Find the "
+            f"overall enthalpy change in kJ/mol.")
+
+    @staticmethod
+    def solve(dh1, factor1, dh2, factor2):
+        value = _exact(dh1) * _exact(factor1) + _exact(dh2) * _exact(factor2)
+        return f"{dec_exact(value)} kJ/mol"
+
+
+@relation("bond_enthalpy", "chemistry",
+          ["bonds_broken", "bonds_formed"], exact=False,
+          step=dict(line="dH = broken - formed", expr="@1 - @2"))
+class BondEnthalpy:
+    @staticmethod
+    def gen(rng):
+        broken = rng.choice([200, 400, 600, 800, 1200])
+        formed = rng.choice([200, 400, 600, 800, 1000])
+        return [broken, formed], (
+            f"Bond breaking in a reaction requires {broken} kJ/mol and bond "
+            f"formation releases {formed} kJ/mol. Find the enthalpy change "
+            f"in kJ/mol.")
+
+    @staticmethod
+    def solve(broken, formed):
+        return f"{dec_exact(_exact(broken) - _exact(formed))} kJ/mol"
+
+
+@relation("reaction_enthalpy_formation", "chemistry",
+          ["products_sum", "reactants_sum"], exact=False,
+          step=dict(line="dH = sum products - sum reactants",
+                    expr="@1 - @2"))
+class ReactionEnthalpyFormation:
+    @staticmethod
+    def gen(rng):
+        products = rng.choice([-500, -200, 100, 300, 600])
+        reactants = rng.choice([-400, -100, 0, 200, 500])
+        return [products, reactants], (
+            f"The sum of the standard enthalpies of formation of the products "
+            f"is {products} kJ/mol and the sum for the reactants is "
+            f"{reactants} kJ/mol. Find the reaction enthalpy in kJ/mol.")
+
+    @staticmethod
+    def solve(products_sum, reactants_sum):
+        return f"{dec_exact(_exact(products_sum) - _exact(reactants_sum))} kJ/mol"
+
+
+@relation("reaction_quotient", "chemistry",
+          ["products", "reactants", "coeff_p", "coeff_r"], exact=False,
+          step=dict(line="Q = [products]^p / [reactants]^r",
+                    expr="@1^@3 / @2^@4"))
+class ReactionQuotient:
+    @staticmethod
+    def gen(rng):
+        products = rng.choice([0.1, 0.2, 0.5, 1, 2])
+        reactants = rng.choice([0.1, 0.2, 0.5, 1, 2])
+        coeff_p = rng.choice([1, 2, 3])
+        coeff_r = rng.choice([1, 2, 3])
+        return [products, reactants, coeff_p, coeff_r], (
+            f"For a reaction the product concentration is {products} M and "
+            f"the reactant concentration is {reactants} M. The product "
+            f"coefficient is {coeff_p} and the reactant coefficient is "
+            f"{coeff_r}. Calculate the reaction quotient Q.")
+
+    @staticmethod
+    def solve(products, reactants, coeff_p, coeff_r):
+        if _exact(reactants) <= 0:
+            raise ValueError("reactant concentration must be positive")
+        value = _exact(products) ** int(coeff_p) / _exact(reactants) ** int(coeff_r)
+        return dec_exact(value)
+
+
+@relation("kp_from_pressures", "chemistry",
+          ["initial", "product", "coefficient"], exact=False,
+          step=dict(line="Kp = P_prod / (P_init - c*P_prod)^c",
+                    expr="@2 / ((@1 - @3 * @2) ^ @3)"))
+class KpFromPressures:
+    @staticmethod
+    def gen(rng):
+        coefficient = rng.choice([1, 2])
+        product = rng.choice([0.1, 0.2, 0.25, 0.5])
+        initial = _kin_clean(product * coefficient * rng.choice([2, 3, 4]))
+        return [initial, product, coefficient], (
+            f"A vessel starts with a reactant pressure of {initial} atm. At "
+            f"equilibrium the product pressure is {product} atm and the "
+            f"reaction makes {coefficient} mol of product per mol of reactant. "
+            f"Find Kp.")
+
+    @staticmethod
+    def solve(initial, product, coefficient):
+        c = int(coefficient)
+        left = _exact(initial) - c * _exact(product)
+        if left <= 0 or c < 1:
+            raise ValueError("invalid equilibrium pressures")
+        return dec_exact(_exact(product) / left ** c)
+
+
+@relation("weak_acid_ph", "chemistry",
+          ["c0", "ka"], exact=False,
+          step=dict(line="pH = -log10(sqrt(Ka*c0))",
+                    expr="-log10(sqrt(@2 * @1))"))
+class WeakAcidPh:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1, 2])
+        ka = rng.choice([0.0001, 0.0002, 0.0005, 0.001, 0.002])
+        while ka / c0 > 0.01:
+            c0 = rng.choice([0.5, 1, 2])
+        return [c0, ka], (
+            f"A weak acid solution has concentration {c0} M and acid "
+            f"dissociation constant Ka = {ka}. Use the small-x approximation "
+            f"to find its pH.")
+
+    @staticmethod
+    def solve(c0, ka):
+        if _exact(c0) <= 0 or _exact(ka) <= 0:
+            raise ValueError("inputs must be positive")
+        return dec(-sp.log(_exact(ka) * _exact(c0), 10) / 2)
+
+
+@relation("weak_base_ph", "chemistry",
+          ["c0", "kb"], exact=False,
+          step=dict(line="pH = 14 + log10(sqrt(Kb*c0))",
+                    expr="14 + log10(sqrt(@2 * @1))"))
+class WeakBasePh:
+    @staticmethod
+    def gen(rng):
+        c0 = rng.choice([0.1, 0.2, 0.5, 1, 2])
+        kb = rng.choice([0.0001, 0.0002, 0.0005, 0.001, 0.002])
+        while kb / c0 > 0.01:
+            c0 = rng.choice([0.5, 1, 2])
+        return [c0, kb], (
+            f"A weak base solution has concentration {c0} M and base "
+            f"dissociation constant Kb = {kb}. Use the small-x approximation "
+            f"to find its pH.")
+
+    @staticmethod
+    def solve(c0, kb):
+        if _exact(c0) <= 0 or _exact(kb) <= 0:
+            raise ValueError("inputs must be positive")
+        return dec(14 + sp.log(_exact(kb) * _exact(c0), 10) / 2)
+
+
+@relation("pka_pkb", "chemistry",
+          ["pka"], exact=False,
+          step=dict(line="pKb = 14 - pKa", expr="14 - @1"))
+class PkaPkb:
+    @staticmethod
+    def gen(rng):
+        pka = rng.choice([3.2, 4.76, 5, 7.2, 9.25, 10.5])
+        return [pka], (
+            f"The conjugate acid of a base has pKa = {pka}. Find the pKb of "
+            f"the base at 25 C.")
+
+    @staticmethod
+    def solve(pka):
+        return dec_exact(14 - _exact(pka))
+
+
+@relation("entropy_reaction", "chemistry",
+          ["products_sum", "reactants_sum"], exact=False,
+          step=dict(line="dS = sum S products - sum S reactants",
+                    expr="@1 - @2"))
+class EntropyReaction:
+    @staticmethod
+    def gen(rng):
+        products = rng.choice([100, 200, 300, 400, 500])
+        reactants = rng.choice([100, 150, 250, 350, 450])
+        return [products, reactants], (
+            f"The sum of the standard molar entropies of the products is "
+            f"{products} J/(mol K) and the sum for the reactants is "
+            f"{reactants} J/(mol K). Find the standard entropy change of the "
+            f"reaction.")
+
+    @staticmethod
+    def solve(products_sum, reactants_sum):
+        return f"{dec_exact(_exact(products_sum) - _exact(reactants_sum))} J/(mol K)"
+
+
+@relation("gibbs_from_k", "chemistry",
+          ["T", "K"], exact=False,
+          step=dict(line="dG = -R*T*ln(K)", expr="-8.314 * @1 * ln(@2) / 1000"))
+class GibbsFromK:
+    @staticmethod
+    def gen(rng):
+        T = rng.choice([298, 300, 310, 350, 400])
+        K = rng.choice([0.01, 0.1, 1, 10, 100])
+        return [T, K], (
+            f"An equilibrium has equilibrium constant {K} at {T} K. Find the "
+            f"standard Gibbs free energy change in kJ/mol.")
+
+    @staticmethod
+    def solve(T, K):
+        if _exact(T) <= 0 or _exact(K) <= 0:
+            raise ValueError("inputs must be positive")
+        return f"{dec(-8.314 * _exact(T) * sp.log(_exact(K)) / 1000)} kJ/mol"
+
+
+@relation("k_from_gibbs", "chemistry",
+          ["dg", "T"], exact=False,
+          step=dict(line="K = e^(-dG/(R*T))",
+                    expr="exp(-@1 * 1000 / (8.314 * @2))"))
+class KFromGibbs:
+    @staticmethod
+    def gen(rng):
+        dg = rng.choice([-30, -20, -10, 0, 10, 20, 30])
+        T = rng.choice([400, 450, 500, 550, 600])
+        return [dg, T], (
+            f"A reaction has standard Gibbs free energy change {dg} kJ/mol at "
+            f"{T} K. Find its equilibrium constant.")
+
+    @staticmethod
+    def solve(dg, T):
+        if _exact(T) <= 0:
+            raise ValueError("temperature must be positive")
+        return dec(sp.exp(-_exact(dg) * 1000 / (sp.Rational(8314, 1000) * _exact(T))))
+
+
+@relation("nernst", "chemistry",
+          ["e0", "n", "Q"], exact=False,
+          step=dict(line="E = E0 - (0.0592/n)*log10(Q)",
+                    expr="@1 - 0.0592 / @2 * log10(@3)"))
+class Nernst:
+    @staticmethod
+    def gen(rng):
+        e0 = rng.choice([0.5, 0.8, 1, 1.1, 1.5])
+        n = rng.choice([1, 2, 3])
+        Q = rng.choice([0.1, 1, 10, 100])
+        return [e0, n, Q], (
+            f"A cell has standard potential {e0} V, transfers {n} electrons, "
+            f"and has reaction quotient Q = {Q}. Find the cell potential at "
+            f"298 K.")
+
+    @staticmethod
+    def solve(e0, n, Q):
+        if _exact(n) <= 0 or _exact(Q) <= 0:
+            raise ValueError("inputs must be positive")
+        value = _exact(e0) - sp.Rational(592, 10000) / _exact(n) * sp.log(_exact(Q), 10)
+        return f"{dec(value)} V"
+
+
+@relation("gibbs_cell", "chemistry",
+          ["n", "E"], exact=False,
+          step=dict(line="dG = -n*F*E", expr="-@1 * 96485 * @2 / 1000"))
+class GibbsCell:
+    @staticmethod
+    def gen(rng):
+        n = rng.choice([1, 2, 3])
+        E = rng.choice([0.5, 0.8, 1, 1.1, 1.5, 2])
+        return [n, E], (
+            f"A voltaic cell transfers {n} electrons and has cell potential "
+            f"{E} V. Find the standard Gibbs free energy change in kJ/mol.")
+
+    @staticmethod
+    def solve(n, E):
+        return f"{dec_exact(-_exact(n) * 96485 * _exact(E) / 1000)} kJ/mol"
+
+
+@relation("electrolysis_time", "chemistry",
+          ["mass", "molar_mass", "electrons", "current"], exact=False,
+          step=dict(line="t = m*n*F / (M*I)",
+                    expr="@1 * @3 * 96485 / (@2 * @4)"))
+class ElectrolysisTime:
+    @staticmethod
+    def gen(rng):
+        mass = rng.choice([0.5, 1, 2, 5, 10])
+        molar_mass = rng.choice([27, 56, 63.5, 108, 197])
+        electrons = rng.choice([1, 2, 3])
+        current = rng.choice([0.5, 1, 2, 5])
+        return [mass, molar_mass, electrons, current], (
+            f"Electrolysis deposits {mass} g of a metal with molar mass "
+            f"{molar_mass} g/mol and {electrons} electrons per ion at a "
+            f"current of {current} A. How many seconds does this take?")
+
+    @staticmethod
+    def solve(mass, molar_mass, electrons, current):
+        if _exact(molar_mass) <= 0 or _exact(current) <= 0 or _exact(electrons) <= 0:
+            raise ValueError("inputs must be positive")
+        value = _exact(mass) * _exact(electrons) * 96485 / (_exact(molar_mass) * _exact(current))
+        return f"{dec_exact(value)} s"

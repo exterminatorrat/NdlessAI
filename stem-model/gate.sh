@@ -54,6 +54,8 @@ if [ -d runtime ]; then
     # that gate runs here too.
     run "warnings are errors"    sh -c 'cd runtime && for f in expr pipeline solvers graph screen ui diagram shorthand plan steps matrix callmask grounding repair formula quantity; do cc -O2 -Wall -Wextra -Werror -std=c11 -D_POSIX_C_SOURCE=200809L -I. -c $f.c -o /tmp/w_$f.o || exit 1; done'
     run "solvers match Python"   sh -c 'cd runtime && ./test_solvers | grep -q "0 mismatches"'
+    run "kinetics solvers"       sh -c 'cd runtime && ./test_kinetics | grep -q "0 failures"'
+    run "ap chemistry solvers"   sh -c 'cd runtime && ./test_apchem | grep -q "0 failures"'
     run "tokenizer round-trip"   sh -c 'cd runtime && ./test_bpe | grep -q "failures: 0"'
     run "guard cases"            sh -c 'cd runtime && ./test_guard | grep -q "all cases passed"'
     run "call mask"              sh -c "cd runtime && ./test_callmask | grep -q 'all cases passed' && cd .. && $PY export_relations.py --check >/dev/null"

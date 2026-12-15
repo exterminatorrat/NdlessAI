@@ -133,6 +133,102 @@ SCALAR_PROMPT = re.compile(
 # the relation's own parameter list; a match with fewer falls to
 # `relation_partial`, which is the extraction-loss verdict rather than a gap.
 RELATION_RULES = (
+    ("avg_atomic_mass", r"\baverage atomic mass\b|\bisotopes?\b.*\babundance\b", 4),
+    ("effective_nuclear_charge", r"\beffective nuclear charge\b|\bZ_eff\b", 2),
+    ("formal_charge", r"\bformal charge\b", 3),
+    ("bond_order", r"\bbond order\b", 2),
+    ("unit_cell_density", r"\b(?:cubic unit cell|unit cell|cubic cell)\b.*\bdensity\b"
+                          r"|\bdensity\b.*\b(?:unit cell|cubic cell)\b"
+                          r"|\bcubic unit cell\b", 3),
+    ("graham_effusion", r"\b(?:effusion|Graham)\b", 2),
+    ("van_der_waals", r"\bvan der Waals\b", 5),
+    ("heating_curve_energy", r"\bheating curve\b|\bwarmed\b.*\blatent heat\b"
+                             r"|\blatent heat\b.*\bwarmed\b", 4),
+    ("titration_volume", r"\btitrat(e|ed|ion)\b", 4),
+    ("electrons_transferred", r"\belectrons? (?:are )?transferred\b|\bhow many electrons\b", 3),
+    ("hess_law", r"\bHess'?s law\b|\bsum of two steps\b|\btwo steps\b.*\benthalpy\b", 4),
+    ("bond_enthalpy", r"\bbond breaking\b.*\benthalpy\b|\bbond energ(?:y|ies)\b"
+                      r"|\bbonds broken\b.*\benthalpy\b", 2),
+    ("reaction_enthalpy_formation", r"\benthalpies of formation\b.*\bproduct"
+                                    r"|\bformation-enthalpy\b|\bproduct formation\b", 2),
+    ("nernst", r"\bNernst\b|\bcell potential\b.*\bQ\b|\bstandard potential\b.*\bQ\b"
+                r"|\breaction quotient\b.*\bcell potential\b"
+                r"|\bstandard potential\b.*\bcell potential\b", 3),
+    ("gibbs_cell", r"\bGibbs free energy\b.*\b(?:cell|electrons|potential)\b"
+                    r"|\b(?:cell|electrons|potential)\b.*\bGibbs free energy\b", 2),
+    ("reaction_quotient", r"\breaction quotient\b|\bcalculate Q\b|\bfind Q\b", 4),
+    ("kp_from_pressures", r"\bKp\b", 3),
+    ("weak_acid_ph", r"\bweak acid\b.*\bpH\b|\bKa\b.*\bpH\b", 2),
+    ("weak_base_ph", r"\bweak base\b.*\bpH\b|\bKb\b.*\bpH\b", 2),
+    ("pka_pkb", r"\bpKb\b.*\bpKa\b|\bpKa\b.*\bpKb\b", 1),
+    ("entropy_reaction", r"\bentropy\b.*\b(?:products|reactants)\b"
+                         r"|\bstandard entropy change\b", 2),
+    ("k_from_gibbs", r"(?:find|calculate|determine|what)[^.?]*\bequilibrium constant\b", 2),
+    ("gibbs_from_k", r"(?:find|calculate|determine|what)[^.?]*\bGibbs free energy\b", 2),
+    ("electrolysis_time", r"\belectrolysis\b|\bdeposits?\b.*\bcurrent\b", 4),
+    ("order_from_half_life", r"\bhalf[- ]life\b.*\bhalf[- ]life\b"
+                            r"|\bhalf[- ]life\b.*\bchanges? from\b"
+                            r"|\btwo trials\b.*\bhalf[- ]life\b"
+                            r"|\bhalf[- ]life\b.*\b(?:at|from)\b.*\bM\b.*\b(?:at|to)\b"
+                            r".*\b(?:M|s)\b", 4),
+    ("order_from_rates", r"\btrial [12]\b|\btwo trials\b"
+                         r"|\binitial rates?\b.*\binitial rates?\b"
+                         r"|\bfrom the data\b.*\border\b"
+                         r"|\border with respect to\b.*\bA\b"
+                         r"|\border in A\b|\border of the reaction in A\b"
+                         r"|\border with respect to A\b", 4),
+    ("rate_factor", r"\bby what factor\b|\bfactor by which the rate changes\b"
+                    r"|\brate factor\b", 4),
+    ("order_from_factor", r"\bconcentration\b.*\b(?:multiplied|scaled|factor)\b"
+                          r".*\b(?:rate|order)\b", 2),
+    ("arrhenius_k", r"\bpre-exponential\b|\bA\s*=", 3),
+    ("arrhenius_fraction", r"\bfraction\b.*\bcollisions?\b"
+                           r"|\bcollisions?\b.*\b(?:enough|sufficient) energy\b", 2),
+    ("ea_from_slope", r"\bArrhenius plot\b|\bslope\b.*\bln k\b|\bln k\b.*\bslope\b", 1),
+    ("profile_enthalpy", r"\bforward activation energy\b|\breverse activation energy\b"
+                         r"|\benergy profile\b.*\benthalpy\b|\bactivation energy\b.*\bforward\b"
+                         r"|\bactivation energy\b.*\breverse\b", 2),
+    ("arrhenius_k2", r"\bactivation energy\b.*\b(?:find|calculate|determine|what)\b"
+                     r"[^.?]*\brate constant\b|\bactivation energy\b.*\brate constant\b.*\bnew\b", 4),
+    ("arrhenius_ea", r"\bactivation energy\b.*\brate constant\b.*\bK\b"
+                     r"|\brate constant\b.*\bK\b.*\bactivation energy\b", 4),
+    ("first_order_half", r"\bfirst[- ]order\b.*\bhalf[- ]life\b", 1),
+    ("second_order_half", r"\bsecond[- ]order\b.*\bhalf[- ]life\b", 2),
+    ("zero_order_half", r"\bzero[- ]order\b.*\bhalf[- ]life\b", 2),
+    ("first_order_time", r"\bfirst[- ]order\b.*\b(?:how long|how many seconds|how much time"
+                         r"|find the time|find t|required time|time needed)\b", 3),
+    ("first_order_k", r"\bfirst[- ]order\b.*\b(?:find|calculate|determine|what is)\b"
+                      r"[^.?]*\brate constant\b"
+                      r"|\b(?:find|calculate|determine|what is)\b[^.?]*\brate constant\b"
+                      r"[^.?]*\bfirst[- ]order\b", 3),
+    ("first_order_conc", r"\bfirst[- ]order\b.*\b(?:what is the concentration|find \[A\]"
+                         r"|find the concentration|calculate \[A\]|calculate the remaining"
+                         r"|determine its concentration|determine \[A\]|find \[A\] after)\b", 3),
+    ("second_order_time", r"\bsecond[- ]order\b.*\b(?:how long|how many seconds|how much time"
+                          r"|find the time|find t)\b", 3),
+    ("second_order_k", r"\bsecond[- ]order\b.*\b(?:find|calculate|determine|what is)\b"
+                       r"[^.?]*\brate constant\b"
+                       r"|\b(?:find|calculate|determine|what is)\b[^.?]*\brate constant\b"
+                       r"[^.?]*\bsecond[- ]order\b", 3),
+    ("second_order_conc", r"\bsecond[- ]order\b.*(?:what is \[A\]|find \[A\]"
+                          r"|find the concentration|calculate \[A\]|calculate the remaining"
+                          r"|determine its concentration|find the concentration)", 3),
+    ("zero_order_time", r"\bzero[- ]order\b.*\b(?:how long|how many seconds|how much time"
+                        r"|find the time|find t)\b", 3),
+    ("zero_order_k", r"\bzero[- ]order\b.*\b(?:find|calculate|determine|what is)\b"
+                     r"[^.?]*\brate constant\b"
+                     r"|\b(?:find|calculate|determine|what is)\b[^.?]*\brate constant\b"
+                     r"[^.?]*\bzero[- ]order\b", 3),
+    ("zero_order_conc", r"\bzero[- ]order\b.*(?:what is \[A\]|find \[A\]"
+                        r"|find the concentration|calculate \[A\]|calculate the remaining"
+                        r"|determine its concentration|find the concentration)", 3),
+    ("rate_law_rate", r"\brate law\b|\brate\s*=\s*k|\brate\s*=\s*k\[", 5),
+    ("elementary_rate", r"\belementary (?:step|reaction)\b", 3),
+    ("rate_constant", r"\brate constant\b", 5),
+    ("stoich_rate", r"\bcoefficient\b.*\b(?:formation|appearance|consumed|disappears)\b"
+                    r"|\b(?:formation|appearance)\b.*\bcoefficient\b", 3),
+    ("avg_rate_coeff", r"\baverage rate\b.*\bcoefficient\b"
+                       r"|\bcoefficient\b.*\baverage rate\b", 3),
     ("molarity", r"\bmolarity\b|\bwhat is the (molar )?concentration\b|\bmol/l\b"
                  r"|\bconcentration of\b.*\b(resulting|solution)\b", 2),
     ("dilution", r"\bdilut(e|ed|ion)\b|\bneeded to prepare\b", 3),
@@ -182,68 +278,25 @@ GAP_RULES = (
     ("electron_configuration", r"\belectron configuration\b", "(n_electrons) -> notation"),
     ("unpaired_electrons", r"\bunpaired electrons?\b", "(config) -> count"),
     ("ionization_energy", r"\bionization energy\b", "(element, n) -> kJ/mol"),
-    ("effective_nuclear_charge", r"\beffective nuclear charge\b", "(Z, shielding) -> Z_eff"),
     ("lattice_energy", r"\blattice energy\b", "(q1, q2, r) -> kJ/mol"),
-    ("formal_charge", r"\bformal charge\b", "(valence, nonbonding, bonds) -> charge"),
     ("oxidation_number", r"\boxidation (state|number)\b", "(element, compound) -> state"),
     ("empirical_formula", r"\bempirical formula\b", "(percent_composition) -> formula"),
     ("percent_composition", r"\bpercent composition\b", "(formula, element) -> percent"),
-    ("bond_order", r"\bbond order\b", "(bonding, antibonding) -> order"),
     ("hybridization", r"\bhybridization\b", "(domains) -> sp^n"),
-    ("partial_pressure", r"\bpartial pressure\b|\bmole fraction\b.*\bpressure\b",
-     "(n_i, n_total, P_total) -> atm"),
-    ("gas_mixture_pressure", r"\bare combined in\b|\bare pumped into\b",
-     "(P_i, V_i, V_f) -> atm"),
-    ("mass_from_molarity", r"\bmass of\b.*\brequired to prepare\b|\brequired to prepare\b",
-     "(c, V, molar_mass) -> g"),
-    ("mixture_final_temperature", r"\bis mixed with\b.*\btemperature\b",
-     "(m1, T1, m2, T2) -> K"),
-    ("kc_from_pressures", r"\b(Kc|Kp|equilibrium constant)\b.*\bpressures?\b"
-                          r"|\bpressures?\b.*\b(Kc|Kp)\b",
-     "(P0, P_eq, coefficients) -> Kc"),
-    ("stoich_volume_gas", r"\bvolume of\b.*\brequired to react\b",
-     "(V_given, ratio) -> L"),
     ("percent_composition_reverse", r"\bpercent of \w+ in the sample\b|\breported as being\b",
      "(percent_element, formula) -> percent"),
-    ("vsepr_bond_angle", r"\bbond angle\b", "(geometry) -> degrees"),
     ("ph_of_water_kw", r"\bof pure water\b|\bKw\b", "(Kw, T) -> pH"),
-    ("atoms_from_mass", r"\bhow many \w* ?(atoms|molecules|ions)\b"
-                        r"|\bnumber of (atoms|molecules)\b",
-     "(mass, molar_mass) -> count"),
     ("balance_coefficients", r"\bis balanced\b|\ball coefficients\b",
      "(equation) -> coefficients"),
-    ("hydrate_water", r"\bhydrate\b|\bwater of (hydration|crystallization)\b",
-     "(mass_hydrate, mass_anhydrous) -> formula"),
-    ("mixing_concentration", r"\bis added to\b.*\b(milliliters?|mL|molar)\b",
-     "(c1, v1, c2, v2) -> M"),
-    ("electrons_transferred", r"\belectrons? (are )?transferred\b|\bhow many electrons\b",
-     "(half_reactions) -> count"),
-    ("reaction_quotient", r"\breaction quotient\b", "(conc, Kc) -> Q"),
     ("electron_domain_geometry", r"\b(VSEPR|electron domain|molecular geometry)\b", "(domains, lone) -> geometry"),
-    ("average_atomic_mass_isotopes", r"\baverage atomic mass\b|\bisotopic (mass|abundance)\b", "(mass_i, abundance_i) -> amu"),
-    ("integrated_rate_first_order", r"\bfirst[- ]order\b", "(k, t, [A]0) -> [A]t"),
-    ("integrated_rate_second_order", r"\bsecond[- ]order\b", "(k, t, [A]0) -> [A]t"),
-    ("rate_law_from_data", r"\brate law\b|\borders? of reaction\b", "(rate_series) -> law"),
-    ("arrhenius_activation_energy", r"\bactivation energy\b|\bArrhenius\b", "(k1, k2, T1, T2) -> Ea"),
-    ("ksp_from_solubility", r"\bKsp\b|\bsolubility product\b", "(s, formula) -> Ksp"),
-    ("titration_volume", r"\btitrat(e|ed|ion)\b", "(c_a, v_a, c_b, ratio) -> mL"),
+    ("mechanism_rate_law", r"\b(mechanism|elementary step|rate-determining step)\b",
+     "(mechanism) -> rate law"),
     ("weak_acid_ka", r"\bKa\b|\bacid dissociation\b", "(c0, Ka) -> pH"),
-    ("percent_dissociation", r"\bpercent (dissociation|ionization)\b", "(c0, Ka) -> percent"),
-    ("cell_potential", r"\b(cell potential|E°?cell|standard reduction potential)\b", "(E_red, E_ox) -> V"),
-    ("nernst", r"\bNernst\b", "(E0, n, Q) -> V"),
-    ("faraday_deposit", r"\belectroly\w+\b|\bFaraday\b|\bcurrent of\b", "(current, time, n) -> g"),
-    ("entropy_change", r"\bΔS\b|\bentropy\b", "(states) -> J/K"),
-    ("graham_effusion", r"\b(effusion|Graham)\b", "(m1, m2) -> ratio"),
     ("colligative_freezing", r"\bfreezing point\b|\bboiling point elevation\b|\bosmotic pressure\b", "(molality, Kf) -> °C"),
-    ("beer_lambert", r"\babsorbance\b|\bBeer", "(A, epsilon, l) -> c"),
-    ("heating_curve_energy", r"\bheating curve\b", "(m, c, dT, L) -> J"),
-    ("bond_energy_enthalpy", r"\bbond energ(y|ies)\b", "(broken, formed) -> kJ/mol"),
-    ("van_der_waals", r"\bvan der Waals\b", "(n, V, T, a, b) -> P"),
-    ("unit_cell_density", r"\bunit cell\b", "(a, Z, M) -> g/cm3"),
     ("quantum_numbers", r"\bquantum numbers?\b", "(n, l, m) -> allowed"),
-    ("wavelength_frequency", r"\b(wavelength|frequency)\b", "(nu, lambda) -> m"),
     ("coulombic_potential_energy", r"\bCoulomb'?s law\b|\bpotential energy of (the )?ions?\b", "(q1, q2, r) -> J"),
-    ("collision_frequency_orientation", r"\b(collision|effective collision)\b", "(theory) -> rate"),
+    ("collision_model", r"\b(collision theory|effective collision|collision frequency|orientation)\b",
+     "(theory) -> rate"),
 )
 
 

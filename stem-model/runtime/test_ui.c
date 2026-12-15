@@ -129,6 +129,27 @@ static int band_is_text(int y, const char *text, uint16_t colour)
 	return 1;
 }
 
+/*
+ * The primary row of an answer or notice is drawn as a white bar with black
+ * text. Compare the whole bar, including its one-pixel padding, against a
+ * scratch render so the assertion stays about the exact string and placement.
+ */
+static int band_is_inverted(int y, const char *text)
+{
+	static uint16_t scratch[SCREEN_W * SCREEN_HEIGHT];
+
+	if (y < 1 || y + SCREEN_GLYPH_H > SCREEN_HEIGHT)
+		return 0;
+	screen_clear(scratch, SCREEN_BLACK);
+	screen_fill(scratch, 0, y - 1, SCREEN_W - 10, 9, SCREEN_WHITE);
+	screen_text(scratch, UI_PANE_X, y, text, SCREEN_BLACK);
+	for (int r = y - 1; r < y + 8; r++)
+		for (int c = 0; c < SCREEN_W; c++)
+			if (fb[r * SCREEN_W + c] != scratch[r * SCREEN_W + c])
+				return 0;
+	return 1;
+}
+
 static void type_text(const char *s)
 {
 	while (*s)
@@ -184,12 +205,16 @@ static void ask(const char *text)
 static void test_menu(void)
 {
 	ui_init(&u, NULL, NULL);
-	check(u.mode == UI_MODE_MENU, "the screen opens on the menu");
+	check(u.mode == UI_MODE_ASK, "the screen opens ready to type");
 	render();
-	check(ink(4, 0, 120, 12) > 0, "the title is drawn");
-	check(ink(280, 0, 40, 12) > 0, "the mode label is drawn on the right");
+	check(ink(0, UI_PANE_Y, PANE_W, PANE_H) > 0, "the welcome page fills the pane");
+	check(ink_of(4, 3, 120, 7, SCREEN_BLACK) > 0, "the title is drawn");
+	check(ink_of(280, 3, 40, 7, SCREEN_BLACK) > 0,
+	      "the mode label is drawn on the right");
 	check(ink(4, 199, 300, 20) > 0, "the key hints are drawn");
 
+	ui_key(&u, UI_KEY_MODE);
+	check(u.mode == UI_MODE_MENU, "MENU opens the menu");
 	ui_key(&u, UI_KEY_UP);
 	check(u.menu_sel == 0, "up at the top stays at the top");
 	ui_key(&u, UI_KEY_DOWN);
@@ -200,11 +225,13 @@ static void test_menu(void)
 
 	ui_init(&u, NULL, NULL);
 	ui_key(&u, UI_KEY_MODE);
-	check(u.mode == UI_MODE_ASK, "a mode change reaches the input line");
+	check(u.mode == UI_MODE_MENU, "a mode change reaches the menu");
 	ui_key(&u, UI_KEY_MODE);
-	check(u.mode == UI_MODE_MENU, "and a second one comes back to the menu");
+	check(u.mode == UI_MODE_ASK, "and a second one comes back to the input line");
 
 	ui_init(&u, NULL, NULL);
+	ui_key(&u, UI_KEY_MODE);
+	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
@@ -213,6 +240,7 @@ static void test_menu(void)
 	check(u.mode == UI_MODE_GRAPH, "the graph screen is its own mode");
 
 	ui_init(&u, NULL, NULL);
+	ui_key(&u, UI_KEY_MODE);
 	for (int i = 0; i < 6; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	check(ui_key(&u, UI_KEY_ACCEPT) == UI_KEY_BACK, "the menu can leave the app");
@@ -236,8 +264,9 @@ static void test_help(void)
 	int found[sizeof want / sizeof want[0]] = { 0 };
 
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_DOWN);
-	ui_key(&u, UI_KEY_DOWN);
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 5; i++)
+		ui_key(&u, UI_KEY_DOWN);
 	check(ui_key(&u, UI_KEY_ACCEPT) == UI_KEY_NONE, "help opens without leaving");
 	check(u.mode == UI_MODE_HELP && u.help_page == 0, "help starts on the first page");
 
@@ -285,8 +314,9 @@ static void test_help(void)
 	/* The pages go through the same pane as the answers, so the long one
 	 * scrolls with the same keys. */
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_DOWN);
-	ui_key(&u, UI_KEY_DOWN);
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 5; i++)
+		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	render();
 	check(ink(0, UI_PANE_Y, PANE_W, PANE_H) > 0, "the help page reaches the pane");
@@ -300,18 +330,15 @@ static void test_help(void)
 
 	/* Help borrows the answer pane; leaving it puts the answer back. */
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_OK, "42", "");
 	ui_key(&u, UI_KEY_MODE);
-	ui_key(&u, UI_KEY_DOWN);
-	ui_key(&u, UI_KEY_DOWN);
+	for (int i = 0; i < 5; i++)
+		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	check(strcmp(ui_row(&u, 0), "Calculus and series") == 0,
 	      "help takes over the pane while it is open");
 	ui_key(&u, UI_KEY_BACK);
-	ui_key(&u, UI_KEY_UP);
-	ui_key(&u, UI_KEY_UP);
-	ui_key(&u, UI_KEY_ACCEPT);
+	ui_key(&u, UI_KEY_MODE);
 	check(u.mode == UI_MODE_ASK, "the menu returns to the input line");
 	check(strcmp(ui_row(&u, 0), "42") == 0,
 	      "the answer is back where the help left it");
@@ -327,11 +354,12 @@ static void check_input_full_notice(unsigned long second_row)
 	unsigned long actual;
 
 	render();
-	actual = hash(0, UI_FOOTER_Y, SCREEN_W, 9);
-	screen_fill(fb, 0, UI_FOOTER_Y, SCREEN_W, 9, SCREEN_BLACK);
+	actual = hash(0, UI_FOOTER_Y - 1, SCREEN_W, SCREEN_LINE_H + 1);
+	screen_fill(fb, 0, UI_FOOTER_Y - 1, SCREEN_W, SCREEN_LINE_H + 1,
+	            SCREEN_WHITE);
 	screen_text(fb, 4, UI_FOOTER_Y,
-	            "Input full: DEL erase or ESC clear", SCREEN_ACCENT);
-	check(actual == hash(0, UI_FOOTER_Y, SCREEN_W, 9),
+	            "Input full: DEL erase or ESC clear", SCREEN_BLACK);
+	check(actual == hash(0, UI_FOOTER_Y - 1, SCREEN_W, SCREEN_LINE_H + 1),
 	      "a full line visibly explains how to recover");
 	check(second_row == hash(0, UI_FOOTER_Y + 11, SCREEN_W, 9),
 	      "the notice replaces only the first footer row");
@@ -346,7 +374,6 @@ static void test_long_input(void)
 	unsigned long second_row;
 
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	for (const char *p = question; *p; p++)
 		check(ui_type(&u, *p), "a hand-written question fits past 63 characters");
 	check(strcmp(u.input, question) == 0, "the whole question is retained");
@@ -378,7 +405,8 @@ static void test_long_input(void)
 	check_input_full_notice(second_row);
 	ui_key(&u, UI_KEY_DELETE);
 	render();
-	check(ink_of(0, UI_FOOTER_Y, SCREEN_W, 9, SCREEN_ACCENT) == 0,
+	check(ink_of(0, UI_FOOTER_Y, SCREEN_W, 9, SCREEN_WHITE) <
+	      SCREEN_W * 9 / 2,
 	      "deleting below the ceiling restores the normal footer");
 	check(ui_type(&u, '4'), "typing resumes after deletion");
 	check_input_full_notice(second_row);
@@ -386,7 +414,8 @@ static void test_long_input(void)
 	check(u.input_len == 0 && ui_type(&u, '9'),
 	      "clearing a full line allows a new question");
 	render();
-	check(ink_of(0, UI_FOOTER_Y, SCREEN_W, 9, SCREEN_ACCENT) == 0,
+	check(ink_of(0, UI_FOOTER_Y, SCREEN_W, 9, SCREEN_WHITE) <
+	      SCREEN_W * 9 / 2,
 	      "clearing the line removes the notice");
 }
 
@@ -395,7 +424,6 @@ static void test_input(void)
 	unsigned long pane;
 
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_OK, "42", "");
 	render();
 	pane = hash(0, UI_PANE_Y, PANE_W, PANE_H);
@@ -431,8 +459,9 @@ static void test_input(void)
 	render();
 	check(hash(0, UI_PANE_Y, PANE_W, PANE_H) == pane,
 	      "editing leaves the answer pane untouched");
-	check(ink_of(UI_INPUT_X, UI_INPUT_Y, 200, 9, SCREEN_WHITE) == 0,
-	      "the empty line has no text in it");
+	check(ink_of(UI_INPUT_X + SCREEN_ADVANCE * 2, UI_INPUT_Y, 120, 9,
+	             SCREEN_WHITE) > 0,
+	      "the empty line shows its placeholder");
 
 	ui_key(&u, UI_KEY_BACK);
 	check(u.mode == UI_MODE_MENU, "back from an empty line returns to the menu");
@@ -448,7 +477,6 @@ static void test_input(void)
 static void test_answer_and_history(void)
 {
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 
 	ask("1+1");
 	check(strcmp(ui_row(&u, 0), "2") == 0,
@@ -456,7 +484,7 @@ static void test_answer_and_history(void)
 	check(u.input_len == 0, "asking clears the input line");
 	render();
 	check(ink(0, UI_PANE_Y, PANE_W, PANE_H) > 0, "the answer reaches the pane");
-	check(ink_of(4, 3, 120, 7, SCREEN_WHITE) > 0, "the title still has ink");
+	check(ink_of(4, 3, 120, 7, SCREEN_BLACK) > 0, "the title still has ink");
 
 	ask("2*3");
 	check(strcmp(ui_row(&u, 0), "6") == 0, "a second question replaces the pane");
@@ -519,7 +547,6 @@ static void test_wrap_and_scroll(void)
 	int max;
 
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	for (int i = 0; i < 660; i++) {
 		memcpy(big + n, "ab ", 3);
 		n += 3;
@@ -608,7 +635,7 @@ static void test_wrap_and_scroll(void)
 
 	ui_key(&u, UI_KEY_DOWN);
 	render();
-	check(ink_of(SCREEN_W - 5, UI_PANE_Y, 2, PANE_H, SCREEN_ACCENT) > 0,
+	check(ink_of(SCREEN_W - 6, UI_PANE_Y, 6, PANE_H, SCREEN_WHITE) > 0,
 	      "the scroll bar shows where the window sits");
 }
 
@@ -623,7 +650,6 @@ static void test_errors(void)
 	model.model.vocab = BPE_VOCAB_SIZE;
 
 	ui_init(&u, NULL, "weights.bin.tns is not beside this program.");
-	ui_key(&u, UI_KEY_MODE);
 	ask("a car travels 10 m");
 	check(strcmp(ui_row(&u, 0), "No model file: word problems are off.") == 0,
 	      "no model produces its documented first line");
@@ -632,7 +658,6 @@ static void test_errors(void)
 	check(ui_row_dim(&u, 0) == 0, "the headline is not dimmed");
 
 	ui_init(&u, &model, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_UNCERTAIN, "", "CALL latent_heat 25 3");
 	check(strcmp(ui_row(&u, 0), "Some numbers here are not in the question.") == 0,
 	      "uncertain produces its documented first line");
@@ -658,16 +683,15 @@ static void test_errors(void)
 	ui_result(&u, "q", PIPELINE_UNITS_LIMIT, "",
 	          "CALL work_energy 1000 2500 0.2778");
 	render();
-	check(band_is_text(UI_PANE_Y,
-	                   "I converted the units and could not finish.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y,
+	                       "I converted the units and could not finish."),
 	      "a refused conversion draws its own headline");
 	check(band_is_text(UI_PANE_Y + 3 * SCREEN_LINE_H,
-	                   "carry: too large, or with more decimals", SCREEN_DIM),
+	                   "carry: too large, or with more decimals", SCREEN_WHITE),
 	      "and says what the converted number did");
 	check(band_is_text(UI_PANE_Y + 6 * SCREEN_LINE_H,
 	                   "It became: CALL work_energy 1000 2500 0.2778",
-	                   SCREEN_DIM),
+	                   SCREEN_WHITE),
 	      "and shows the call the conversion produced");
 	check(!rows_have("weights.bin.tns") && !rows_have("tokenizer"),
 	      "a refused conversion blames neither the weights nor the tokenizer");
@@ -681,14 +705,13 @@ static void test_errors(void)
 	 */
 	ui_result(&u, "q", PIPELINE_ERR, "", "CALL friction 3 4");
 	render();
-	check(band_is_text(UI_PANE_Y, "I could not read that as a problem.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y, "I could not read that as a problem."),
 	      "an ordinary refusal draws its documented headline bright");
 	check(band_is_text(UI_PANE_Y + 2 * SCREEN_LINE_H, "CALL friction 3 4",
-	                   SCREEN_DIM),
+	                   SCREEN_WHITE),
 	      "and still draws the call the model produced");
 	check(band_is_text(UI_PANE_Y + 6 * SCREEN_LINE_H,
-	                   "ones it has.", SCREEN_DIM),
+	                   "ones it has.", SCREEN_WHITE),
 	      "with the next step under it");
 	check(!rows_have("tokenizer") && !rows_have("weights.bin.tns"),
 	      "an ordinary refusal blames neither the tokenizer nor the weights");
@@ -706,18 +729,16 @@ static void test_errors(void)
 	model.ready = 1;
 	model.model.vocab = BPE_VOCAB_SIZE - 64;
 	ui_init(&u, &model, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_ERR, "", "CALL friction 3 4");
 	render();
-	check(band_is_text(UI_PANE_Y, "These weights do not match this build.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y, "These weights do not match this build."),
 	      "a mismatched vocabulary draws its own headline");
 	check(band_is_text(UI_PANE_Y + 2 * SCREEN_LINE_H, "CALL friction 3 4",
-	                   SCREEN_DIM),
+	                   SCREEN_WHITE),
 	      "and still shows the call that came out");
 	check(rows_have("vocabulary"), "a mismatch names what disagrees");
 	check(band_is_text(UI_PANE_Y + 6 * SCREEN_LINE_H,
-	                   "weights.bin.tns beside the program.", SCREEN_DIM),
+	                   "weights.bin.tns beside the program.", SCREEN_WHITE),
 	      "and names the file that fixes it");
 	check(u.nrows <= UI_PANE_ROWS, "a mismatch note fits the pane");
 
@@ -726,8 +747,7 @@ static void test_errors(void)
 	 * verdict from those rows is worth nothing. The provable cause wins. */
 	ui_result(&u, "q", PIPELINE_UNCERTAIN, "", "CALL abs_value_eq");
 	render();
-	check(band_is_text(UI_PANE_Y, "These weights do not match this build.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y, "These weights do not match this build."),
 	      "a mismatch is named whatever verdict came with it");
 	check(!rows_have("not in the question"),
 	      "and is not reported as the question's own numbers");
@@ -740,12 +760,11 @@ static void test_errors(void)
 	 */
 	ui_result(&u, "q", PIPELINE_TOO_LONG, "", "");
 	render();
-	check(band_is_text(UI_PANE_Y,
-	                   "That is arithmetic this build cannot work out.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y,
+	                       "That is arithmetic this build cannot work out."),
 	      "arithmetic the engine cannot hold draws its own headline");
 	check(band_is_text(UI_PANE_Y + 3 * SCREEN_LINE_H,
-	                   "a formula goes. Split it into two steps,", SCREEN_DIM),
+	                   "a formula goes. Split it into two steps,", SCREEN_WHITE),
 	      "and says to split it, under a dimmed explanation");
 	check(!rows_have("weights.bin.tns") && !rows_have("tokenizer") &&
 	      !rows_have("vocabulary"),
@@ -758,7 +777,6 @@ static void test_errors(void)
 	 * the arithmetic answer rather than the missing-model one.
 	 */
 	ui_init(&u, NULL, "weights.bin.tns is not beside this program.");
-	ui_key(&u, UI_KEY_MODE);
 	{
 		char sum[130];
 		int n = 0;
@@ -773,9 +791,8 @@ static void test_errors(void)
 		ask(sum);
 	}
 	render();
-	check(band_is_text(UI_PANE_Y,
-	                   "That is arithmetic this build cannot work out.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y,
+	                       "That is arithmetic this build cannot work out."),
 	      "a sum the engine cannot hold answers without a model too");
 	check(!rows_have("No model file"), "and is not reported as a missing model");
 	check(!rows_have("weights.bin.tns"), "with no file blamed for it");
@@ -789,14 +806,12 @@ static void test_errors(void)
 	 */
 	model.model.vocab = BPE_VOCAB_SIZE - 64;
 	ui_init(&u, &model, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_NO_VALUE, "", "");
 	render();
-	check(band_is_text(UI_PANE_Y, "There is no answer this build can give.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y, "There is no answer this build can give."),
 	      "a value the engine does not have draws its own headline");
 	check(band_is_text(UI_PANE_Y + 5 * SCREEN_LINE_H,
-	                   "build holds. Check the numbers, or work", SCREEN_DIM),
+	                   "build holds. Check the numbers, or work", SCREEN_WHITE),
 	      "and gives the next step under the explanation");
 	check(!rows_have("weights.bin.tns") && !rows_have("tokenizer") &&
 	      !rows_have("vocabulary"),
@@ -806,11 +821,9 @@ static void test_errors(void)
 	/* End to end, on the calculator with no weights file: the offline code has
 	 * to survive ask() rather than becoming a missing-model message. */
 	ui_init(&u, NULL, "weights.bin.tns is not beside this program.");
-	ui_key(&u, UI_KEY_MODE);
 	ask("1/0");
 	render();
-	check(band_is_text(UI_PANE_Y, "There is no answer this build can give.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y, "There is no answer this build can give."),
 	      "1/0 answers with no value and no model");
 	check(!rows_have("No model file"), "and is not reported as a missing model");
 
@@ -820,11 +833,9 @@ static void test_errors(void)
 	model.ready = 1;
 	model.model.vocab = BPE_VOCAB_SIZE;
 	ui_init(&u, &model, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ask("2^15");
 	render();
-	check(band_is_text(UI_PANE_Y, "There is no answer this build can give.",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y, "There is no answer this build can give."),
 	      "2^15 is refused rather than answered with 32768");
 	check(!rows_have("32768"), "and the saturated number is not shown");
 }
@@ -836,7 +847,6 @@ static void test_steps(void)
 	memset(&model, 0, sizeof model);
 	model.ready = 1;
 	ui_init(&u, &model, NULL);
-	ui_key(&u, UI_KEY_MODE);
 
 	ui_result(&u, "how much heat melts 25 g", PIPELINE_OK, "8350 J",
 	          "CALL latent_heat 25 334");
@@ -848,14 +858,10 @@ static void test_steps(void)
 	check(!ui_row_dim(&u, 2), "the answer is not dimmed");
 
 	render();
-	check(ink_of(UI_PANE_X, UI_PANE_Y, UI_TEXT_COLS * SCREEN_ADVANCE, 9,
-	             SCREEN_DIM) > 0, "the working is drawn in the dim colour");
-	check(ink_of(UI_PANE_X, UI_PANE_Y + 2 * SCREEN_LINE_H,
-	             UI_TEXT_COLS * SCREEN_ADVANCE, 9, SCREEN_WHITE) > 0,
-	      "the answer is drawn in the bright colour");
-	check(ink_of(UI_PANE_X, UI_PANE_Y + 2 * SCREEN_LINE_H,
-	             UI_TEXT_COLS * SCREEN_ADVANCE, 9, SCREEN_DIM) == 0,
-	      "the answer is not dimmed on screen");
+	check(band_is_text(UI_PANE_Y, "Q = m * L", SCREEN_WHITE),
+	      "the working is drawn as plain white text");
+	check(band_is_inverted(UI_PANE_Y + 2 * SCREEN_LINE_H, "= 8350 J"),
+	      "the answer is drawn inverted");
 
 	ui_result(&u, "solve x^2-5x+6", PIPELINE_OK, "x=2, x=3",
 	          "CALL quad_solve 1 -5 6");
@@ -892,7 +898,6 @@ static void test_chain_answer(void)
 		"CALL percent_dissociation 0.1 <3>";
 
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ask(four);
 
 	check(u.nrows == 12, "a four-step chain is twelve rows");
@@ -909,14 +914,11 @@ static void test_chain_answer(void)
 	check(!ui_row_dim(&u, 11), "the answer is not");
 
 	render();
-	check(ink_of(UI_PANE_X, UI_PANE_Y, UI_TEXT_COLS * SCREEN_ADVANCE,
-	             9 * UI_PANE_ROWS, SCREEN_DIM) > 0,
-	      "the intermediates are drawn");
-	check(band_is_text(UI_PANE_Y, ui_row(&u, 0), SCREEN_DIM),
+	check(band_is_text(UI_PANE_Y, ui_row(&u, 0), SCREEN_WHITE),
 	      "the first step lands on its own row, in the working colour");
-	check(band_is_text(UI_PANE_Y + 6 * SCREEN_LINE_H, ui_row(&u, 6), SCREEN_DIM),
+	check(band_is_text(UI_PANE_Y + 6 * SCREEN_LINE_H, ui_row(&u, 6), SCREEN_WHITE),
 	      "so does the third");
-	check(band_is_text(UI_PANE_Y + 11 * SCREEN_LINE_H, "  = 3.92 W", SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y + 11 * SCREEN_LINE_H, "  = 3.92 W"),
 	      "and the chain's answer is drawn whole and bright");
 
 	/*
@@ -931,8 +933,7 @@ static void test_chain_answer(void)
 	check(strcmp(ui_row(&u, 11), "  = 2.738e+04%") == 0,
 	      "the last answer is not cut in half");
 	render();
-	check(band_is_text(UI_PANE_Y + 11 * SCREEN_LINE_H, "  = 2.738e+04%",
-	                   SCREEN_WHITE),
+	check(band_is_inverted(UI_PANE_Y + 11 * SCREEN_LINE_H, "  = 2.738e+04%"),
 	      "and is drawn whole and bright on the framebuffer");
 
 	/*
@@ -964,7 +965,9 @@ static void test_chain_answer(void)
 static void test_graph_mode(void)
 {
 	ui_init(&u, NULL, NULL);
-	/* Third entry: Ask, Solve by formula, Keypad help, Graph, Quit. */
+	ui_key(&u, UI_KEY_MODE);
+	/* Menu: Ask, Solve by formula, By course, Find, Graph. */
+	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
@@ -1024,10 +1027,10 @@ static void test_graph_mode(void)
 static void test_graph_returns_to_answer(void)
 {
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_OK, "42", "");
 	ui_key(&u, UI_KEY_MODE);
 
+	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_DOWN);
@@ -1038,10 +1041,7 @@ static void test_graph_returns_to_answer(void)
 	ui_key(&u, UI_KEY_BACK);
 	check(u.mode == UI_MODE_MENU, "back from an empty line returns to the menu");
 
-	ui_key(&u, UI_KEY_UP);
-	ui_key(&u, UI_KEY_UP);
-	ui_key(&u, UI_KEY_UP);
-	ui_key(&u, UI_KEY_ACCEPT);
+	ui_key(&u, UI_KEY_MODE);
 	check(u.mode == UI_MODE_ASK, "the menu returns to the input line");
 	check(strcmp(ui_row(&u, 0), "42") == 0,
 	      "the answer is back where the graph screen left it");
@@ -1061,15 +1061,13 @@ static void test_render_frame(void)
 		uint16_t c = fb[i];
 
 		bg += c == SCREEN_BLACK;
-		off_palette += !(c == SCREEN_BLACK || c == SCREEN_WHITE ||
-		                 c == SCREEN_DIM || c == SCREEN_ACCENT || c == 0x2104);
+		off_palette += !(c == SCREEN_BLACK || c == SCREEN_WHITE);
 	}
 	check(off_palette == 0, "every pixel is one of the palette's colours");
 	check(bg > SCREEN_W * SCREEN_HEIGHT / 2, "the screen is mostly background");
 
 	/* A full screen of text still leaves the frame intact, and a redraw is
 	 * idempotent: nothing from the previous frame survives. */
-	ui_key(&u, UI_KEY_MODE);
 	ui_result(&u, "q", PIPELINE_OK, "42", "");
 	render();
 	{
@@ -1171,12 +1169,13 @@ static void test_find(void)
 	int found;
 
 	ui_init(&u, NULL, NULL);
+	ui_key(&u, UI_KEY_MODE);
 	render();
 	/* Seven rows of menu: the last one's text ends at y = 174 + 7, so the band
 	 * above the key hints has to stay empty. */
 	check(ink(0, UI_FOOTER_Y - 14, SCREEN_W, 14) == 0,
 	      "the seventh menu row clears the key hints");
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);        /* Find a relation */
 	check(ui_key(&u, UI_KEY_ACCEPT) == UI_KEY_NONE, "the finder opens in place");
 	check(u.mode == UI_MODE_TMPL, "the finder is the picker, not a new mode");
@@ -1186,8 +1185,9 @@ static void test_find(void)
 	      "an empty line is the whole catalogue");
 	render();
 	check(ink(0, UI_PANE_Y, PANE_W, PANE_H) > 0, "the catalogue is drawn");
-	check(ink_of(UI_INPUT_X, UI_INPUT_Y, 200, 9, SCREEN_WHITE) == 0,
-	      "the empty filter line has no text in it");
+	check(ink_of(UI_INPUT_X + 2 * SCREEN_ADVANCE, UI_INPUT_Y, 200, 9,
+	             SCREEN_WHITE) > 0,
+	      "the empty filter line shows its placeholder");
 	check(ink(4, UI_FOOTER_Y, 300, 20) > 0, "the finder has key hints");
 
 	type_text("perc");
@@ -1259,8 +1259,8 @@ static void test_find(void)
 	check(u.tmpl_count == 0, "a query with no match empties the list");
 	check(u.tmpl_note[0] != '\0', "and records why");
 	render();
-	check(ink_of(UI_PANE_X, UI_PANE_Y, 200, 9, SCREEN_DIM) > 0,
-	      "the notice is drawn in the pane, dimmed");
+	check(ink_of(UI_PANE_X, UI_PANE_Y, 200, 9, SCREEN_WHITE) > 0,
+	      "the notice is drawn in the pane");
 	check(hash(0, UI_FOOTER_Y, SCREEN_W, SCREEN_HEIGHT - UI_FOOTER_Y) == footer,
 	      "a notice leaves the key hints exactly as they were");
 	check(ui_key(&u, UI_KEY_ACCEPT) == UI_KEY_NONE,
@@ -1278,7 +1278,8 @@ static void test_find(void)
 
 	/* The separators a name is written with are not something to remember. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("friction force");
@@ -1327,7 +1328,8 @@ static void test_find(void)
 
 	/* The flat catalogue scrolls like every other list. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	for (int i = 0; i < 200; i++)
@@ -1336,7 +1338,7 @@ static void test_find(void)
 	check(u.tmpl_top == REL_NUM_RELATIONS - UI_PANE_ROWS,
 	      "and the window follows it to the end");
 	render();
-	check(ink_of(SCREEN_W - 5, UI_PANE_Y, 2, PANE_H, SCREEN_ACCENT) > 0,
+	check(ink_of(SCREEN_W - 6, UI_PANE_Y, 6, PANE_H, SCREEN_WHITE) > 0,
 	      "the finder shows where the window sits");
 	for (int i = 0; i < 200; i++)
 		ui_key(&u, UI_KEY_UP);
@@ -1367,7 +1369,8 @@ static void test_find(void)
 static void test_slots(void)
 {
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("friction_force");
@@ -1376,24 +1379,25 @@ static void test_slots(void)
 	render();
 	check(band_is_text(UI_PANE_Y, "friction_force", SCREEN_WHITE),
 	      "the relation's name heads the prompts");
-	check(band_is_text(UI_PANE_Y + SCREEN_LINE_H, "f = mu*N", SCREEN_DIM),
-	      "its formula from the step table sits under it, dimmed");
+	check(band_is_text(UI_PANE_Y + SCREEN_LINE_H, "f = mu*N", SCREEN_WHITE),
+	      "its formula from the step table sits under it");
 	check(band_is_text(FORM_SLOT(1), "2. N = -", SCREEN_WHITE),
 	      "each slot is named from the relation's own parameter list");
-	check(band_is_text(FORM_HINT, "type the number, ENTER next", SCREEN_DIM),
+	check(band_is_text(FORM_HINT, "type the number, ENTER next", SCREEN_WHITE),
 	      "and the line under them says what ENTER does");
 
 	/* The case this exists for: "fa" and "fb" are unreadable on their own, and
 	 * the formula is what says they are f(a) and f(b). */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("average_rate_of_change");
 	ui_key(&u, UI_KEY_ACCEPT);
 	render();
 	check(band_is_text(UI_PANE_Y + SCREEN_LINE_H,
-	                   "rate = (f(b) - f(a)) / (b - a)", SCREEN_DIM),
+	                   "rate = (f(b) - f(a)) / (b - a)", SCREEN_WHITE),
 	      "a four-slot relation shows the formula that explains its slots");
 	check(band_is_text(FORM_SLOT(3), "4. fb = -", SCREEN_WHITE),
 	      "and all four of its slots in order");
@@ -1402,13 +1406,14 @@ static void test_slots(void)
 	 * borrowing the name's row, and the sixth slot still lands where the layout
 	 * says it does. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("linear2");
 	ui_key(&u, UI_KEY_ACCEPT);
 	render();
-	check(band_is_text(UI_PANE_Y + SCREEN_LINE_H, "", SCREEN_DIM),
+	check(band_is_text(UI_PANE_Y + SCREEN_LINE_H, "", SCREEN_WHITE),
 	      "a relation with no step row draws no formula");
 	check(band_is_text(FORM_SLOT(5), "6. c2 = -", SCREEN_WHITE),
 	      "the sixth argument is the sixth parameter");
@@ -1434,7 +1439,8 @@ static void test_slots(void)
 	 * the form has not selected: the selected row is drawn inverted with its
 	 * fill three rows above it, and its value is on the input line instead. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("kinematic_v");
@@ -1448,7 +1454,8 @@ static void test_slots(void)
 	/* A unit the symbol already is stays off the line: "N (N)" is a stutter,
 	 * and the argument is already called N. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("friction_force");
@@ -1460,7 +1467,8 @@ static void test_slots(void)
 	/* And an argument the bank states no unit for says nothing rather than
 	 * guessing one: these four are dimensionless in every phrasing. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("average_rate_of_change");
@@ -1496,14 +1504,13 @@ static void test_slots(void)
 static void test_decline(void)
 {
 	ui_init(&u, NULL, NULL);
-	ui_key(&u, UI_KEY_MODE);
 	ask("1+1");
 	check(strcmp(ui_row(&u, 0), "2") == 0, "an answer is on the pane to start with");
 	check(u.hist_n == 1, "and it is one history entry");
 
 	/* In, one slot filled, then all the way back out. */
 	ui_key(&u, UI_KEY_MODE);
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("friction_force");
@@ -1530,7 +1537,8 @@ static void test_decline(void)
 	/* What a declined attempt took does not turn up in another relation's
 	 * slots: kinetic_energy takes two numbers and the student gave none. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("friction_force");
@@ -1560,9 +1568,10 @@ static void test_reuse(void)
 	unsigned long footer;
 
 	/* Nothing to reuse yet: the key explains itself, in the pane, and the key
-	 * hints keep their own rows while it does. */
+ * hints keep their own rows while it does. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 5; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("friction_force");
@@ -1574,7 +1583,7 @@ static void test_reuse(void)
 	check(u.input_len == 0, "with no answer there is nothing to insert");
 	check(strcmp(u.tmpl_note, "no answer yet to reuse") == 0, "and it says why");
 	render();
-	check(band_is_text(FORM_NOTE, "no answer yet to reuse", SCREEN_DIM),
+	check(band_is_text(FORM_NOTE, "no answer yet to reuse", SCREEN_WHITE),
 	      "the note is drawn under the prompts");
 	check(hash(0, UI_FOOTER_Y, SCREEN_W, SCREEN_HEIGHT - UI_FOOTER_Y) == footer,
 	      "and a note leaves the key hints exactly as they were");
@@ -1588,7 +1597,7 @@ static void test_reuse(void)
 
 	/* Step two: the mass is typed, the speed is taken. */
 	ui_key(&u, UI_KEY_MODE);            /* back to the menu */
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 3; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	type_text("kinetic_energy");
@@ -1649,6 +1658,7 @@ static void test_template(void)
 	check(subject > 0, "physics is in the subject list");
 
 	ui_init(&u, NULL, NULL);
+	ui_key(&u, UI_KEY_MODE);
 	ui_key(&u, UI_KEY_DOWN);            /* Solve by formula */
 	ui_key(&u, UI_KEY_ACCEPT);
 	check(u.mode == UI_MODE_TMPL, "the menu opens the picker");
@@ -1717,6 +1727,7 @@ static void test_template(void)
 
 	/* Esc inside the prompts walks back out, one level at a time. */
 	ui_init(&u, NULL, NULL);
+	ui_key(&u, UI_KEY_MODE);
 	ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	ui_key(&u, UI_KEY_ACCEPT);
@@ -1758,6 +1769,7 @@ static void test_template_multi_argument(void)
 		int found = 0;
 
 		ui_init(&u, NULL, NULL);
+		ui_key(&u, UI_KEY_MODE);
 		ui_key(&u, UI_KEY_DOWN);
 		ui_key(&u, UI_KEY_ACCEPT);
 		/* Visit subjects through the same key events as a student. */
@@ -1822,7 +1834,8 @@ static void test_course_picker(void)
 	int bc = -1, precalc = -1;
 
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 4; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 2; i++)
 		ui_key(&u, UI_KEY_DOWN);         /* By course */
 	ui_key(&u, UI_KEY_ACCEPT);
 	check(u.mode == UI_MODE_TMPL, "the course route opens the picker");
@@ -1844,7 +1857,8 @@ static void test_course_picker(void)
 	 * offers no call at all, and accepting the empty list must not crash. */
 	ui_key(&u, UI_KEY_BACK);
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 4; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 2; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	for (int i = 0; i < bc; i++)
@@ -1863,7 +1877,8 @@ static void test_course_picker(void)
 
 	/* Now a course that does offer calls. */
 	ui_init(&u, NULL, NULL);
-	for (int i = 0; i < 4; i++)
+	ui_key(&u, UI_KEY_MODE);
+	for (int i = 0; i < 2; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
 	for (int i = 0; i < precalc; i++)
@@ -1880,6 +1895,7 @@ static void test_course_picker(void)
 
 	/* The flat catalogue is still one menu press away. */
 	ui_init(&u, NULL, NULL);
+	ui_key(&u, UI_KEY_MODE);
 	ui_key(&u, UI_KEY_DOWN);            /* Solve by formula */
 	ui_key(&u, UI_KEY_ACCEPT);
 	check(u.tmpl_by_course == 0, "Solve by formula still opens the subject list");

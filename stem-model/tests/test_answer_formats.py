@@ -32,6 +32,7 @@ FRACTION = {
     "half_life_fraction": "fraction decayed",
     "probability_single": "probability",
     "submerged_fraction": "fraction submerged",
+    "arrhenius_fraction": "fraction of collisions with enough energy",
 }
 
 BARE = re.compile(r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?")

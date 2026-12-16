@@ -1326,6 +1326,1223 @@ static int solve_vsepr_bond_angle(const char *const *args, char *out,
 	return -4;
 }
 
+static int kin_mul_ok(long long a, long long b)
+{
+	long long aa = a < 0 ? -a : a;
+	long long bb = b < 0 ? -b : b;
+
+	if (aa == 0 || bb == 0)
+		return 1;
+	return aa <= WIDE_LIMIT / bb;
+}
+
+static int kin_norm(rat *r)
+{
+	long long g;
+
+	if (r->d == 0)
+		return -4;
+	if (r->d < 0) {
+		r->n = -r->n;
+		r->d = -r->d;
+	}
+	if (r->n == 0) {
+		r->d = 1;
+		return 0;
+	}
+	g = gcd_ll(r->n, r->d);
+	r->n /= g;
+	r->d /= g;
+	if (r->n > WIDE_LIMIT || -r->n > WIDE_LIMIT || r->d > P10[17])
+		return -4;
+	return 0;
+}
+
+static int kin_mul(rat *out, const rat *a, const rat *b)
+{
+	long long an = a->n, ad = a->d, bn = b->n, bd = b->d, g;
+
+	if (an == 0 || bn == 0) {
+		out->n = 0;
+		out->d = 1;
+		return 0;
+	}
+	g = gcd_ll(an, bd);
+	if (g > 1) {
+		an /= g;
+		bd /= g;
+	}
+	g = gcd_ll(bn, ad);
+	if (g > 1) {
+		bn /= g;
+		ad /= g;
+	}
+	if (!kin_mul_ok(an, bn) || !kin_mul_ok(ad, bd) || bd == 0)
+		return -4;
+	if (ad > P10[17] / (bd < 0 ? -bd : bd))
+		return -4;
+	out->n = an * bn;
+	out->d = ad * bd;
+	return kin_norm(out);
+}
+
+static int kin_div(rat *out, const rat *a, const rat *b)
+{
+	rat inv;
+
+	if (b->n == 0)
+		return -4;
+	inv.n = b->d;
+	inv.d = b->n;
+	if (inv.d < 0) {
+		inv.n = -inv.n;
+		inv.d = -inv.d;
+	}
+	return kin_mul(out, a, &inv);
+}
+
+static int kin_addsub(rat *out, const rat *a, const rat *b, int subtract)
+{
+	long long g = gcd_ll(a->d, b->d);
+	long long ad, bd, n1, n2, n, d;
+
+	if (g == 0)
+		return -4;
+	ad = a->d / g;
+	bd = b->d / g;
+	if (!kin_mul_ok(a->n, bd) || !kin_mul_ok(b->n, ad))
+		return -4;
+	n1 = a->n * bd;
+	n2 = b->n * ad;
+	if (subtract) {
+		if (!kin_mul_ok(a->d, bd))
+			return -4;
+		if ((n2 > 0 && n1 < -WIDE_LIMIT + n2) ||
+		    (n2 < 0 && n1 > WIDE_LIMIT + n2))
+			return -4;
+		n = n1 - n2;
+	} else {
+		if ((n1 > 0 && n2 > WIDE_LIMIT - n1) ||
+		    (n1 < 0 && n2 < -WIDE_LIMIT - n1))
+			return -4;
+		n = n1 + n2;
+	}
+	if (!kin_mul_ok(a->d, bd))
+		return -4;
+	d = a->d * bd;
+	if (d > P10[17])
+		return -4;
+	out->n = n;
+	out->d = d;
+	return kin_norm(out);
+}
+
+static int kin_pow(rat *out, const rat *base, int exp)
+{
+	rat acc = { 1, 1 };
+	int i, rc;
+
+	if (exp < 0 || exp > 4)
+		return -4;
+	for (i = 0; i < exp; i++) {
+		if ((rc = kin_mul(&acc, &acc, base)) != 0)
+			return rc;
+	}
+	*out = acc;
+	return 0;
+}
+
+static int kin_int_arg(const rat *r, int lo, int hi, int *out)
+{
+	if (r->d != 1 || r->n < lo || r->n > hi)
+		return -4;
+	*out = (int)r->n;
+	return 0;
+}
+
+static long long kin_ln_ratio9(const rat *a, const rat *b, int *rc)
+{
+	rat r;
+	long long num, den;
+
+	*rc = 0;
+	if (a->n <= 0 || b->n <= 0) {
+		*rc = -4;
+		return 0;
+	}
+	if (kin_div(&r, a, b) != 0 || r.n <= 0) {
+		*rc = -4;
+		return 0;
+	}
+	num = r.n;
+	den = r.d;
+	while (den > 1000000000LL) {
+		num /= 10;
+		den /= 10;
+	}
+	if (num <= 0 || den <= 0) {
+		*rc = -4;
+		return 0;
+	}
+	return ln_9(num, den, rc);
+}
+
+/* round(r * 1e9) without overflowing on an unreduced numerator. */
+static int kin_scale_1e9(const rat *r, long long *out)
+{
+	long long q, rem, d, frac;
+
+	if (r->d <= 0)
+		return -4;
+	q = r->n / r->d;
+	rem = r->n % r->d;
+	d = r->d;
+	if (q > 9000000000LL || q < -9000000000LL)
+		return -4;
+	while (rem > 9000000000LL || rem < -9000000000LL) {
+		rem /= 10;
+		d /= 10;
+		if (d <= 0)
+			return -4;
+	}
+	if (rem != 0 && d > 1)
+		frac = div_round(rem * 1000000000LL, d);
+	else
+		frac = 0;
+	*out = q * 1000000000LL + frac;
+	if (*out > 20000000000LL || *out < -20000000000LL)
+		return -4;
+	return 0;
+}
+
+static long long kin_log10_rat9(const rat *r, int *rc)
+{
+	rat rr = *r;
+	long long num, den;
+
+	*rc = 0;
+	if (rr.n <= 0 || rr.d <= 0) {
+		*rc = -4;
+		return 0;
+	}
+	num = rr.n;
+	den = rr.d;
+	while (den > 1000000000LL) {
+		num /= 10;
+		den /= 10;
+	}
+	if (num <= 0 || den <= 0) {
+		*rc = -4;
+		return 0;
+	}
+	return log10_9(num, den, rc);
+}
+
+static int kin_render_unit(const rat *r, const char *unit, char *out,
+                           size_t outlen)
+{
+	char f[48], buf[80];
+	int rc;
+
+	if ((rc = dec4_render(r->n, r->d, f, sizeof(f))) != 0)
+		return rc;
+	if (unit != NULL && unit[0] != '\0')
+		snprintf(buf, sizeof(buf), "%s %s", f, unit);
+	else
+		snprintf(buf, sizeof(buf), "%s", f);
+	out_set(out, outlen, buf);
+	return 0;
+}
+
+static int solve_stoich_rate(const char *const *args, char *out,
+                             size_t outlen)
+{
+	rat rate, cg, ct, p, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &rate, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &cg, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &ct, NULL)) != 0)
+		return rc;
+	if (cg.n <= 0 || ct.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &rate, &ct)) != 0 ||
+	    (rc = kin_div(&q, &p, &cg)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M/s", out, outlen);
+}
+
+static int solve_avg_rate_coeff(const char *const *args, char *out,
+                                size_t outlen)
+{
+	rat change, time, coeff, den, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &change, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &time, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &coeff, NULL)) != 0)
+		return rc;
+	if (time.n <= 0 || coeff.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&den, &time, &coeff)) != 0 ||
+	    (rc = kin_div(&q, &change, &den)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M/s", out, outlen);
+}
+
+static int solve_order_from_rates(const char *const *args, char *out,
+                                  size_t outlen)
+{
+	rat c1, r1, c2, r2;
+	long long lr, lc;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &r1, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &c2, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &r2, NULL)) != 0)
+		return rc;
+	if (c1.n <= 0 || c2.n <= 0 || r1.n <= 0 || r2.n <= 0 ||
+	    c1.n * c2.d == c2.n * c1.d)
+		return -4;
+	lr = kin_ln_ratio9(&r2, &r1, &rc);
+	if (rc != 0)
+		return rc;
+	lc = kin_ln_ratio9(&c2, &c1, &rc);
+	if (rc != 0 || lc == 0)
+		return rc != 0 ? rc : -4;
+	if (lc < 0) {
+		lc = -lc;
+		lr = -lr;
+	}
+	if ((rc = dec4_render(lr, lc, out, outlen)) != 0)
+		return rc;
+	return 0;
+}
+
+static int solve_order_from_factor(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat fc, fr;
+	long long lc, lr;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &fc, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &fr, NULL)) != 0)
+		return rc;
+	if (fc.n <= 0 || fr.n <= 0 || fc.n == fc.d)
+		return -4;
+	lc = kin_ln_ratio9(&fc, &(rat){ 1, 1 }, &rc);
+	if (rc != 0)
+		return rc;
+	lr = kin_ln_ratio9(&fr, &(rat){ 1, 1 }, &rc);
+	if (rc != 0 || lc == 0)
+		return rc != 0 ? rc : -4;
+	if (lc < 0) {
+		lc = -lc;
+		lr = -lr;
+	}
+	return dec4_render(lr, lc, out, outlen);
+}
+
+static int solve_rate_law(const char *const *args, char *out, size_t outlen,
+                          int solving_k)
+{
+	rat first, cA, cB, oA_r, oB_r, pA, pB, q;
+	int rc, oA, oB;
+
+	if ((rc = parse_rat(args[0], &first, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &cA, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &oA_r, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &cB, NULL)) != 0 ||
+	    (rc = parse_rat(args[4], &oB_r, NULL)) != 0)
+		return rc;
+	if ((rc = kin_int_arg(&oA_r, 0, 4, &oA)) != 0 ||
+	    (rc = kin_int_arg(&oB_r, 0, 4, &oB)) != 0)
+		return rc;
+	if (cA.n <= 0 || cB.n <= 0)
+		return -4;
+	if ((rc = kin_pow(&pA, &cA, oA)) != 0 ||
+	    (rc = kin_pow(&pB, &cB, oB)) != 0 ||
+	    (rc = kin_mul(&q, &pA, &pB)) != 0)
+		return rc;
+	if (solving_k) {
+		if ((rc = kin_div(&q, &first, &q)) != 0)
+			return rc;
+		{
+			static const char *const units[4] = {
+				"M/s", "1/s", "L/(mol s)", "L^2/(mol^2 s)"
+			};
+			int order = oA + oB;
+			if (order < 0 || order > 3)
+				return -4;
+			return kin_render_unit(&q, units[order], out, outlen);
+		}
+	}
+	if ((rc = kin_mul(&q, &first, &q)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M/s", out, outlen);
+}
+
+static int solve_elementary_rate(const char *const *args, char *out,
+                                 size_t outlen)
+{
+	rat k, conc, coeff_r, p, q;
+	int rc, coeff;
+
+	if ((rc = parse_rat(args[0], &k, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &conc, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &coeff_r, NULL)) != 0)
+		return rc;
+	if ((rc = kin_int_arg(&coeff_r, 0, 4, &coeff)) != 0 ||
+	    conc.n <= 0)
+		return rc != 0 ? rc : -4;
+	if ((rc = kin_pow(&p, &conc, coeff)) != 0 ||
+	    (rc = kin_mul(&q, &k, &p)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M/s", out, outlen);
+}
+
+static int solve_first_order_conc(const char *const *args, char *out,
+                                  size_t outlen)
+{
+	rat c0, k, t, kt, e, q;
+	long long x9, e9;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &k, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &t, NULL)) != 0)
+		return rc;
+	if (c0.n < 0 || k.n < 0 || t.n < 0)
+		return -4;
+	if ((rc = kin_mul(&kt, &k, &t)) != 0)
+		return rc;
+	kt.n = -kt.n;
+	if ((rc = kin_scale_1e9(&kt, &x9)) != 0)
+		return rc;
+	e9 = exp_9(x9, &rc);
+	if (rc != 0)
+		return rc;
+	e.n = e9;
+	e.d = 1000000000LL;
+	if ((rc = kin_mul(&q, &c0, &e)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M", out, outlen);
+}
+
+static int solve_ln_first(const char *const *args, char *out, size_t outlen,
+                          int mode)
+{
+	rat c0, ct, third, lr, q;
+	long long l9;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ct, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &third, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || ct.n <= 0 || third.n <= 0)
+		return -4;
+	l9 = kin_ln_ratio9(&c0, &ct, &rc);
+	if (rc != 0)
+		return rc;
+	lr.n = l9;
+	lr.d = 1000000000LL;
+	if ((rc = kin_div(&q, &lr, &third)) != 0)
+		return rc;
+	if (mode == 0)
+		return kin_render_unit(&q, "s", out, outlen);
+	if (mode == 1)
+		return kin_render_unit(&q, "1/s", out, outlen);
+	{
+		rat two = { 693147181, 1000000000LL };
+		if ((rc = kin_div(&q, &two, &third)) != 0)
+			return rc;
+		return kin_render_unit(&q, "s", out, outlen);
+	}
+}
+
+static int solve_first_order_half(const char *const *args, char *out,
+                                  size_t outlen)
+{
+	rat k;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &k, NULL)) != 0)
+		return rc;
+	if (k.n <= 0)
+		return -4;
+	return solve_ln_first((const char *const[]){ "2", "1", args[0] },
+	                      out, outlen, 2);
+}
+
+static int solve_second_order_conc(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat c0, k, t, inv, kt, sum, one = { 1, 1 }, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &k, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &t, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || k.n < 0 || t.n < 0)
+		return -4;
+	if ((rc = kin_div(&inv, &one, &c0)) != 0 ||
+	    (rc = kin_mul(&kt, &k, &t)) != 0 ||
+	    (rc = kin_addsub(&sum, &inv, &kt, 0)) != 0 ||
+	    (rc = kin_div(&q, &one, &sum)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M", out, outlen);
+}
+
+static int solve_second_order_half(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat c0, k, p, one = { 1, 1 }, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &k, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || k.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &k, &c0)) != 0 ||
+	    (rc = kin_div(&q, &one, &p)) != 0)
+		return rc;
+	return kin_render_unit(&q, "s", out, outlen);
+}
+
+static int solve_second_order_k(const char *const *args, char *out,
+                                size_t outlen)
+{
+	rat c0, ct, t, i0, it, diff, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ct, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &t, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || ct.n <= 0 || t.n <= 0)
+		return -4;
+	if ((rc = kin_div(&i0, &(rat){ 1, 1 }, &c0)) != 0 ||
+	    (rc = kin_div(&it, &(rat){ 1, 1 }, &ct)) != 0 ||
+	    (rc = kin_addsub(&diff, &it, &i0, 1)) != 0 ||
+	    (rc = kin_div(&q, &diff, &t)) != 0)
+		return rc;
+	return kin_render_unit(&q, "L/(mol s)", out, outlen);
+}
+
+static int solve_second_order_time(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat c0, ct, k, i0, it, diff, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ct, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &k, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || ct.n <= 0 || k.n <= 0)
+		return -4;
+	if ((rc = kin_div(&i0, &(rat){ 1, 1 }, &c0)) != 0 ||
+	    (rc = kin_div(&it, &(rat){ 1, 1 }, &ct)) != 0 ||
+	    (rc = kin_addsub(&diff, &it, &i0, 1)) != 0 ||
+	    (rc = kin_div(&q, &diff, &k)) != 0)
+		return rc;
+	return kin_render_unit(&q, "s", out, outlen);
+}
+
+static int solve_zero_order_conc(const char *const *args, char *out,
+                                 size_t outlen)
+{
+	rat c0, k, t, kt, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &k, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &t, NULL)) != 0)
+		return rc;
+	if (c0.n < 0 || k.n < 0 || t.n < 0)
+		return -4;
+	if ((rc = kin_mul(&kt, &k, &t)) != 0 ||
+	    (rc = kin_addsub(&q, &c0, &kt, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M", out, outlen);
+}
+
+static int solve_zero_order_half(const char *const *args, char *out,
+                                 size_t outlen)
+{
+	rat c0, k, p, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &k, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || k.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &k, &(rat){ 2, 1 })) != 0 ||
+	    (rc = kin_div(&q, &c0, &p)) != 0)
+		return rc;
+	return kin_render_unit(&q, "s", out, outlen);
+}
+
+static int solve_zero_order_k(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat c0, ct, t, diff, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ct, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &t, NULL)) != 0)
+		return rc;
+	if (t.n <= 0)
+		return -4;
+	if ((rc = kin_addsub(&diff, &c0, &ct, 1)) != 0 ||
+	    (rc = kin_div(&q, &diff, &t)) != 0)
+		return rc;
+	return kin_render_unit(&q, "M/s", out, outlen);
+}
+
+static int solve_zero_order_time(const char *const *args, char *out,
+                                 size_t outlen)
+{
+	rat c0, ct, k, diff, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ct, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &k, NULL)) != 0)
+		return rc;
+	if (k.n <= 0)
+		return -4;
+	if ((rc = kin_addsub(&diff, &c0, &ct, 1)) != 0 ||
+	    (rc = kin_div(&q, &diff, &k)) != 0)
+		return rc;
+	return kin_render_unit(&q, "s", out, outlen);
+}
+
+static int solve_order_from_half_life(const char *const *args, char *out,
+                                      size_t outlen)
+{
+	rat t1, c1, t2, c2;
+	long long lt, lc, num;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &t1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &c1, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &t2, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &c2, NULL)) != 0)
+		return rc;
+	if (t1.n <= 0 || t2.n <= 0 || c1.n <= 0 || c2.n <= 0)
+		return -4;
+	lt = kin_ln_ratio9(&t2, &t1, &rc);
+	if (rc != 0)
+		return rc;
+	lc = kin_ln_ratio9(&c2, &c1, &rc);
+	if (rc != 0 || lc == 0)
+		return rc != 0 ? rc : -4;
+	if (lc < 0) {
+		lc = -lc;
+		lt = -lt;
+	}
+	num = lc - lt;
+	return dec4_render(num, lc, out, outlen);
+}
+
+static int solve_arrhenius_ea(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat k1, k2, T1, T2, diff, tp, ratio, q;
+	long long l9, l6;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &k1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &k2, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &T1, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &T2, NULL)) != 0)
+		return rc;
+	if (k1.n <= 0 || k2.n <= 0 || T1.n <= 0 || T2.n <= 0)
+		return -4;
+	if ((rc = kin_addsub(&diff, &T2, &T1, 1)) != 0)
+		return rc;
+	if (diff.n == 0)
+		return -4;
+	l9 = kin_ln_ratio9(&k2, &k1, &rc);
+	if (rc != 0)
+		return rc;
+	l6 = div_round(l9, 1000);
+	if ((rc = kin_mul(&tp, &T1, &T2)) != 0 ||
+	    (rc = kin_div(&ratio, &tp, &diff)) != 0)
+		return rc;
+	q.n = l6;
+	q.d = 1;
+	if ((rc = kin_mul(&q, &q, &(rat){ 8314, 1 })) != 0 ||
+	    (rc = kin_mul(&q, &q, &ratio)) != 0 ||
+	    (rc = kin_mul(&q, &q, &(rat){ 1, 1000000000000LL })) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_arrhenius_k2(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat k1, ea, T1, T2, conv, diff, tp, ratio, x;
+	long long x9, e9;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &k1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ea, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &T1, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &T2, NULL)) != 0)
+		return rc;
+	if (k1.n <= 0 || T1.n <= 0 || T2.n <= 0)
+		return -4;
+	conv.n = 500000;
+	conv.d = 4157;
+	if ((rc = kin_mul(&x, &ea, &conv)) != 0 ||
+	    (rc = kin_addsub(&diff, &T2, &T1, 1)) != 0 ||
+	    (rc = kin_mul(&tp, &T1, &T2)) != 0 ||
+	    (rc = kin_div(&ratio, &diff, &tp)) != 0 ||
+	    (rc = kin_mul(&x, &x, &ratio)) != 0)
+		return rc;
+	if ((rc = kin_scale_1e9(&x, &x9)) != 0)
+		return rc;
+	e9 = exp_9(x9, &rc);
+	if (rc != 0)
+		return rc;
+	if ((rc = kin_mul(&x, &k1, &(rat){ e9, 1000000000LL })) != 0)
+		return rc;
+	return kin_render_unit(&x, "1/s", out, outlen);
+}
+
+static int solve_arrhenius_k(const char *const *args, char *out,
+                             size_t outlen, int with_a)
+{
+	rat a_or_one, ea, T, conv, x, q;
+	long long x9, e9;
+	int rc;
+
+	if (with_a) {
+		if ((rc = parse_rat(args[0], &a_or_one, NULL)) != 0 ||
+		    (rc = parse_rat(args[1], &ea, NULL)) != 0 ||
+		    (rc = parse_rat(args[2], &T, NULL)) != 0)
+			return rc;
+		if (a_or_one.n <= 0)
+			return -4;
+	} else {
+		a_or_one.n = 1;
+		a_or_one.d = 1;
+		if ((rc = parse_rat(args[0], &ea, NULL)) != 0 ||
+		    (rc = parse_rat(args[1], &T, NULL)) != 0)
+			return rc;
+	}
+	if (T.n <= 0)
+		return -4;
+	conv.n = 500000;
+	conv.d = 4157;
+	if ((rc = kin_mul(&x, &ea, &conv)) != 0 ||
+	    (rc = kin_div(&x, &x, &T)) != 0)
+		return rc;
+	x.n = -x.n;
+	if ((rc = kin_scale_1e9(&x, &x9)) != 0)
+		return rc;
+	e9 = exp_9(x9, &rc);
+	if (rc != 0)
+		return rc;
+	if ((rc = kin_mul(&q, &a_or_one, &(rat){ e9, 1000000000LL })) != 0)
+		return rc;
+	return kin_render_unit(&q, with_a ? "1/s" : NULL, out, outlen);
+}
+
+static int solve_ea_from_slope(const char *const *args, char *out,
+                               size_t outlen)
+{
+	rat slope, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &slope, NULL)) != 0)
+		return rc;
+	slope.n = -slope.n;
+	if ((rc = kin_mul(&q, &slope, &(rat){ 8314, 1000000 })) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_profile_enthalpy(const char *const *args, char *out,
+                                  size_t outlen)
+{
+	rat fwd, rev, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &fwd, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &rev, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &fwd, &rev, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_avg_atomic_mass(const char *const *args, char *out,
+                                 size_t outlen)
+{
+	rat m1, a1, m2, a2, p1, p2, sum, hundred = { 100, 1 }, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &m1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &a1, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &m2, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &a2, NULL)) != 0)
+		return rc;
+	if ((rc = kin_mul(&p1, &m1, &a1)) != 0 ||
+	    (rc = kin_mul(&p2, &m2, &a2)) != 0 ||
+	    (rc = kin_addsub(&sum, &p1, &p2, 0)) != 0 ||
+	    (rc = kin_div(&q, &sum, &hundred)) != 0)
+		return rc;
+	return kin_render_unit(&q, "amu", out, outlen);
+}
+
+static int solve_effective_nuclear_charge(const char *const *args, char *out,
+                                          size_t outlen)
+{
+	rat z, s, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &z, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &s, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &z, &s, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_formal_charge(const char *const *args, char *out,
+                               size_t outlen)
+{
+	rat v, nb, b, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &v, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &nb, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &b, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &v, &nb, 1)) != 0 ||
+	    (rc = kin_addsub(&q, &q, &b, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_bond_order(const char *const *args, char *out,
+                            size_t outlen)
+{
+	rat b, a, d, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &b, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &a, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&d, &b, &a, 1)) != 0 ||
+	    (rc = kin_div(&q, &d, &(rat){ 2, 1 })) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_unit_cell_density(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat z, mm, edge, p, den, num, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &z, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &mm, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &edge, NULL)) != 0)
+		return rc;
+	if (edge.n <= 0)
+		return -4;
+	if ((rc = kin_pow(&p, &edge, 3)) != 0 ||
+	    (rc = kin_mul(&den, &p, &(rat){ 3011, 1 })) != 0 ||
+	    (rc = kin_mul(&num, &z, &mm)) != 0 ||
+	    (rc = kin_mul(&num, &num, &(rat){ 5000000000LL, 1 })) != 0 ||
+	    (rc = kin_div(&q, &num, &den)) != 0)
+		return rc;
+	return kin_render_unit(&q, "g/cm^3", out, outlen);
+}
+
+static int solve_graham_effusion(const char *const *args, char *out,
+                                 size_t outlen)
+{
+	rat m1, m2, r;
+	long long root;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &m1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &m2, NULL)) != 0)
+		return rc;
+	if (m1.n <= 0 || m2.n <= 0)
+		return -4;
+	if ((rc = kin_div(&r, &m2, &m1)) != 0)
+		return rc;
+	if (r.n <= 0 || r.n > 8000000LL)
+		return -4;
+	root = (long long)isqrt64((unsigned long long)(r.n * 1000000000000LL / r.d));
+	return dec4_render(root, 1000000, out, outlen);
+}
+
+static int solve_van_der_waals(const char *const *args, char *out,
+                               size_t outlen)
+{
+	rat n, V, T, a, b, nb, vden, nrt, t1, n2, v2, t2, an2, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &n, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &V, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &T, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &a, NULL)) != 0 ||
+	    (rc = parse_rat(args[4], &b, NULL)) != 0)
+		return rc;
+	if (V.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&nb, &n, &b)) != 0 ||
+	    (rc = kin_addsub(&vden, &V, &nb, 1)) != 0 || vden.n <= 0)
+		return rc != 0 ? rc : -4;
+	if ((rc = kin_mul(&nrt, &n, &(rat){ 4103, 50000 })) != 0 ||
+	    (rc = kin_mul(&nrt, &nrt, &T)) != 0 ||
+	    (rc = kin_div(&t1, &nrt, &vden)) != 0)
+		return rc;
+	if ((rc = kin_pow(&n2, &n, 2)) != 0 ||
+	    (rc = kin_pow(&v2, &V, 2)) != 0 ||
+	    (rc = kin_mul(&an2, &a, &n2)) != 0 ||
+	    (rc = kin_div(&t2, &an2, &v2)) != 0 ||
+	    (rc = kin_addsub(&q, &t1, &t2, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "atm", out, outlen);
+}
+
+static int solve_heating_curve_energy(const char *const *args, char *out,
+                                      size_t outlen)
+{
+	rat m, c, dT, L, p, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &m, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &c, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &dT, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &L, NULL)) != 0)
+		return rc;
+	if ((rc = kin_mul(&p, &m, &c)) != 0 ||
+	    (rc = kin_mul(&p, &p, &dT)) != 0 ||
+	    (rc = kin_mul(&q, &m, &L)) != 0 ||
+	    (rc = kin_addsub(&q, &p, &q, 0)) != 0)
+		return rc;
+	return kin_render_unit(&q, "J", out, outlen);
+}
+
+static int solve_titration_volume(const char *const *args, char *out,
+                                  size_t outlen)
+{
+	rat ca, va, cb, ratio, p, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &ca, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &va, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &cb, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &ratio, NULL)) != 0)
+		return rc;
+	if (cb.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &ca, &va)) != 0 ||
+	    (rc = kin_mul(&p, &p, &ratio)) != 0 ||
+	    (rc = kin_div(&q, &p, &cb)) != 0)
+		return rc;
+	return kin_render_unit(&q, "mL", out, outlen);
+}
+
+static int solve_electrons_transferred(const char *const *args, char *out,
+                                       size_t outlen)
+{
+	rat i0, f0, atoms, d, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &i0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &f0, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &atoms, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&d, &f0, &i0, 1)) != 0)
+		return rc;
+	if (d.n < 0)
+		d.n = -d.n;
+	if ((rc = kin_mul(&q, &d, &atoms)) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_hess_law(const char *const *args, char *out, size_t outlen)
+{
+	rat dh1, f1, dh2, f2, p1, p2, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &dh1, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &f1, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &dh2, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &f2, NULL)) != 0)
+		return rc;
+	if ((rc = kin_mul(&p1, &dh1, &f1)) != 0 ||
+	    (rc = kin_mul(&p2, &dh2, &f2)) != 0 ||
+	    (rc = kin_addsub(&q, &p1, &p2, 0)) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_bond_enthalpy(const char *const *args, char *out,
+                               size_t outlen)
+{
+	rat broken, formed, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &broken, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &formed, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &broken, &formed, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_reaction_enthalpy_formation(const char *const *args,
+                                             char *out, size_t outlen)
+{
+	rat ps, rs, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &ps, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &rs, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &ps, &rs, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_reaction_quotient(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat prod, react, cp_r, cr_r, p, r, q;
+	int rc, cp, cr;
+
+	if ((rc = parse_rat(args[0], &prod, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &react, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &cp_r, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &cr_r, NULL)) != 0)
+		return rc;
+	if ((rc = kin_int_arg(&cp_r, 0, 4, &cp)) != 0 ||
+	    (rc = kin_int_arg(&cr_r, 0, 4, &cr)) != 0 || react.n <= 0)
+		return rc != 0 ? rc : -4;
+	if ((rc = kin_pow(&p, &prod, cp)) != 0 ||
+	    (rc = kin_pow(&r, &react, cr)) != 0 ||
+	    (rc = kin_div(&q, &p, &r)) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_kp_from_pressures(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat initial, product, coef_r, left, p, q;
+	int rc, c;
+
+	if ((rc = parse_rat(args[0], &initial, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &product, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &coef_r, NULL)) != 0)
+		return rc;
+	if ((rc = kin_int_arg(&coef_r, 1, 4, &c)) != 0)
+		return rc;
+	if ((rc = kin_mul(&p, &coef_r, &product)) != 0 ||
+	    (rc = kin_addsub(&left, &initial, &p, 1)) != 0 || left.n <= 0)
+		return rc != 0 ? rc : -4;
+	if ((rc = kin_pow(&p, &left, c)) != 0 ||
+	    (rc = kin_div(&q, &product, &p)) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_weak_acid_ph(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat c0, ka, p;
+	long long l;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &ka, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || ka.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &ka, &c0)) != 0)
+		return rc;
+	l = kin_log10_rat9(&p, &rc);
+	if (rc != 0)
+		return rc;
+	return dec4_render(-l, 2000000000LL, out, outlen);
+}
+
+static int solve_weak_base_ph(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat c0, kb, p;
+	long long l;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &c0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &kb, NULL)) != 0)
+		return rc;
+	if (c0.n <= 0 || kb.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &kb, &c0)) != 0)
+		return rc;
+	l = kin_log10_rat9(&p, &rc);
+	if (rc != 0)
+		return rc;
+	return dec4_render(28000000000LL + l, 2000000000LL, out, outlen);
+}
+
+static int solve_pka_pkb(const char *const *args, char *out, size_t outlen)
+{
+	rat pka, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &pka, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &(rat){ 14, 1 }, &pka, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, NULL, out, outlen);
+}
+
+static int solve_entropy_reaction(const char *const *args, char *out,
+                                  size_t outlen)
+{
+	rat ps, rs, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &ps, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &rs, NULL)) != 0)
+		return rc;
+	if ((rc = kin_addsub(&q, &ps, &rs, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "J/(mol K)", out, outlen);
+}
+
+static int solve_gibbs_from_k(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat T, K, q;
+	long long l9, l6;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &T, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &K, NULL)) != 0)
+		return rc;
+	if (T.n <= 0 || K.n <= 0)
+		return -4;
+	l9 = kin_ln_ratio9(&K, &(rat){ 1, 1 }, &rc);
+	if (rc != 0)
+		return rc;
+	l6 = div_round(l9, 1000);
+	q.n = -l6;
+	q.d = 1;
+	if ((rc = kin_mul(&q, &q, &(rat){ 8314, 1 })) != 0 ||
+	    (rc = kin_mul(&q, &q, &T)) != 0 ||
+	    (rc = kin_mul(&q, &q, &(rat){ 1, 1000000000000LL })) != 0)
+		return rc;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_k_from_gibbs(const char *const *args, char *out,
+                              size_t outlen)
+{
+	rat dg, T, x;
+	long long x9, e9;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &dg, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &T, NULL)) != 0)
+		return rc;
+	if (T.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&x, &dg, &(rat){ 500000, 4157 })) != 0 ||
+	    (rc = kin_div(&x, &x, &T)) != 0)
+		return rc;
+	x.n = -x.n;
+	if ((rc = kin_scale_1e9(&x, &x9)) != 0)
+		return rc;
+	e9 = exp_9(x9, &rc);
+	if (rc != 0)
+		return rc;
+	return kin_render_unit(&(rat){ e9, 1000000000LL }, NULL, out, outlen);
+}
+
+static int solve_nernst(const char *const *args, char *out, size_t outlen)
+{
+	rat e0, n, Q, term, q;
+	long long l;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &e0, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &n, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &Q, NULL)) != 0)
+		return rc;
+	if (n.n <= 0 || Q.n <= 0)
+		return -4;
+	l = kin_log10_rat9(&Q, &rc);
+	if (rc != 0)
+		return rc;
+	term.n = l;
+	term.d = 1000000000LL;
+	if ((rc = kin_mul(&term, &term, &(rat){ 592, 10000 })) != 0 ||
+	    (rc = kin_div(&term, &term, &n)) != 0 ||
+	    (rc = kin_addsub(&q, &e0, &term, 1)) != 0)
+		return rc;
+	return kin_render_unit(&q, "V", out, outlen);
+}
+
+static int solve_gibbs_cell(const char *const *args, char *out,
+                            size_t outlen)
+{
+	rat n, E, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &n, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &E, NULL)) != 0)
+		return rc;
+	if ((rc = kin_mul(&q, &n, &(rat){ 96485, 1 })) != 0 ||
+	    (rc = kin_mul(&q, &q, &E)) != 0 ||
+	    (rc = kin_div(&q, &q, &(rat){ 1000, 1 })) != 0)
+		return rc;
+	q.n = -q.n;
+	return kin_render_unit(&q, "kJ/mol", out, outlen);
+}
+
+static int solve_electrolysis_time(const char *const *args, char *out,
+                                   size_t outlen)
+{
+	rat mass, mm, elec, cur, p, d, q;
+	int rc;
+
+	if ((rc = parse_rat(args[0], &mass, NULL)) != 0 ||
+	    (rc = parse_rat(args[1], &mm, NULL)) != 0 ||
+	    (rc = parse_rat(args[2], &elec, NULL)) != 0 ||
+	    (rc = parse_rat(args[3], &cur, NULL)) != 0)
+		return rc;
+	if (mm.n <= 0 || elec.n <= 0 || cur.n <= 0)
+		return -4;
+	if ((rc = kin_mul(&p, &mass, &elec)) != 0 ||
+	    (rc = kin_mul(&p, &p, &(rat){ 96485, 1 })) != 0 ||
+	    (rc = kin_mul(&d, &mm, &cur)) != 0 ||
+	    (rc = kin_div(&q, &p, &d)) != 0)
+		return rc;
+	return kin_render_unit(&q, "s", out, outlen);
+}
+
 int solvers_chem_solve(const char *name, const char *const *args,
                        int nargs, char *out, size_t outlen)
 {
@@ -1606,6 +2823,106 @@ int solvers_chem_solve(const char *name, const char *const *args,
 			rc = solve_vsepr_bond_angle(args, out, outlen);
 		else
 			rc = -2;
+	} else if (strcmp(name, "stoich_rate") == 0) {
+		rc = nargs == 3 ? solve_stoich_rate(args, out, outlen) : -2;
+	} else if (strcmp(name, "avg_rate_coeff") == 0) {
+		rc = nargs == 3 ? solve_avg_rate_coeff(args, out, outlen) : -2;
+	} else if (strcmp(name, "order_from_rates") == 0) {
+		rc = nargs == 4 ? solve_order_from_rates(args, out, outlen) : -2;
+	} else if (strcmp(name, "order_from_factor") == 0) {
+		rc = nargs == 2 ? solve_order_from_factor(args, out, outlen) : -2;
+	} else if (strcmp(name, "rate_law_rate") == 0) {
+		rc = nargs == 5 ? solve_rate_law(args, out, outlen, 0) : -2;
+	} else if (strcmp(name, "rate_constant") == 0) {
+		rc = nargs == 5 ? solve_rate_law(args, out, outlen, 1) : -2;
+	} else if (strcmp(name, "elementary_rate") == 0) {
+		rc = nargs == 3 ? solve_elementary_rate(args, out, outlen) : -2;
+	} else if (strcmp(name, "first_order_conc") == 0) {
+		rc = nargs == 3 ? solve_first_order_conc(args, out, outlen) : -2;
+	} else if (strcmp(name, "first_order_time") == 0) {
+		rc = nargs == 3 ? solve_ln_first(args, out, outlen, 0) : -2;
+	} else if (strcmp(name, "first_order_k") == 0) {
+		rc = nargs == 3 ? solve_ln_first(args, out, outlen, 1) : -2;
+	} else if (strcmp(name, "first_order_half") == 0) {
+		rc = nargs == 1 ? solve_first_order_half(args, out, outlen) : -2;
+	} else if (strcmp(name, "second_order_conc") == 0) {
+		rc = nargs == 3 ? solve_second_order_conc(args, out, outlen) : -2;
+	} else if (strcmp(name, "second_order_half") == 0) {
+		rc = nargs == 2 ? solve_second_order_half(args, out, outlen) : -2;
+	} else if (strcmp(name, "second_order_k") == 0) {
+		rc = nargs == 3 ? solve_second_order_k(args, out, outlen) : -2;
+	} else if (strcmp(name, "second_order_time") == 0) {
+		rc = nargs == 3 ? solve_second_order_time(args, out, outlen) : -2;
+	} else if (strcmp(name, "zero_order_conc") == 0) {
+		rc = nargs == 3 ? solve_zero_order_conc(args, out, outlen) : -2;
+	} else if (strcmp(name, "zero_order_half") == 0) {
+		rc = nargs == 2 ? solve_zero_order_half(args, out, outlen) : -2;
+	} else if (strcmp(name, "zero_order_k") == 0) {
+		rc = nargs == 3 ? solve_zero_order_k(args, out, outlen) : -2;
+	} else if (strcmp(name, "zero_order_time") == 0) {
+		rc = nargs == 3 ? solve_zero_order_time(args, out, outlen) : -2;
+	} else if (strcmp(name, "order_from_half_life") == 0) {
+		rc = nargs == 4 ? solve_order_from_half_life(args, out, outlen) : -2;
+	} else if (strcmp(name, "arrhenius_ea") == 0) {
+		rc = nargs == 4 ? solve_arrhenius_ea(args, out, outlen) : -2;
+	} else if (strcmp(name, "arrhenius_k2") == 0) {
+		rc = nargs == 4 ? solve_arrhenius_k2(args, out, outlen) : -2;
+	} else if (strcmp(name, "arrhenius_k") == 0) {
+		rc = nargs == 3 ? solve_arrhenius_k(args, out, outlen, 1) : -2;
+	} else if (strcmp(name, "arrhenius_fraction") == 0) {
+		rc = nargs == 2 ? solve_arrhenius_k(args, out, outlen, 0) : -2;
+	} else if (strcmp(name, "ea_from_slope") == 0) {
+		rc = nargs == 1 ? solve_ea_from_slope(args, out, outlen) : -2;
+	} else if (strcmp(name, "profile_enthalpy") == 0) {
+		rc = nargs == 2 ? solve_profile_enthalpy(args, out, outlen) : -2;
+	} else if (strcmp(name, "avg_atomic_mass") == 0) {
+		rc = nargs == 4 ? solve_avg_atomic_mass(args, out, outlen) : -2;
+	} else if (strcmp(name, "effective_nuclear_charge") == 0) {
+		rc = nargs == 2 ? solve_effective_nuclear_charge(args, out, outlen) : -2;
+	} else if (strcmp(name, "formal_charge") == 0) {
+		rc = nargs == 3 ? solve_formal_charge(args, out, outlen) : -2;
+	} else if (strcmp(name, "bond_order") == 0) {
+		rc = nargs == 2 ? solve_bond_order(args, out, outlen) : -2;
+	} else if (strcmp(name, "unit_cell_density") == 0) {
+		rc = nargs == 3 ? solve_unit_cell_density(args, out, outlen) : -2;
+	} else if (strcmp(name, "graham_effusion") == 0) {
+		rc = nargs == 2 ? solve_graham_effusion(args, out, outlen) : -2;
+	} else if (strcmp(name, "van_der_waals") == 0) {
+		rc = nargs == 5 ? solve_van_der_waals(args, out, outlen) : -2;
+	} else if (strcmp(name, "heating_curve_energy") == 0) {
+		rc = nargs == 4 ? solve_heating_curve_energy(args, out, outlen) : -2;
+	} else if (strcmp(name, "titration_volume") == 0) {
+		rc = nargs == 4 ? solve_titration_volume(args, out, outlen) : -2;
+	} else if (strcmp(name, "electrons_transferred") == 0) {
+		rc = nargs == 3 ? solve_electrons_transferred(args, out, outlen) : -2;
+	} else if (strcmp(name, "hess_law") == 0) {
+		rc = nargs == 4 ? solve_hess_law(args, out, outlen) : -2;
+	} else if (strcmp(name, "bond_enthalpy") == 0) {
+		rc = nargs == 2 ? solve_bond_enthalpy(args, out, outlen) : -2;
+	} else if (strcmp(name, "reaction_enthalpy_formation") == 0) {
+		rc = nargs == 2 ? solve_reaction_enthalpy_formation(args, out, outlen) : -2;
+	} else if (strcmp(name, "reaction_quotient") == 0) {
+		rc = nargs == 4 ? solve_reaction_quotient(args, out, outlen) : -2;
+	} else if (strcmp(name, "kp_from_pressures") == 0) {
+		rc = nargs == 3 ? solve_kp_from_pressures(args, out, outlen) : -2;
+	} else if (strcmp(name, "weak_acid_ph") == 0) {
+		rc = nargs == 2 ? solve_weak_acid_ph(args, out, outlen) : -2;
+	} else if (strcmp(name, "weak_base_ph") == 0) {
+		rc = nargs == 2 ? solve_weak_base_ph(args, out, outlen) : -2;
+	} else if (strcmp(name, "pka_pkb") == 0) {
+		rc = nargs == 1 ? solve_pka_pkb(args, out, outlen) : -2;
+	} else if (strcmp(name, "entropy_reaction") == 0) {
+		rc = nargs == 2 ? solve_entropy_reaction(args, out, outlen) : -2;
+	} else if (strcmp(name, "gibbs_from_k") == 0) {
+		rc = nargs == 2 ? solve_gibbs_from_k(args, out, outlen) : -2;
+	} else if (strcmp(name, "k_from_gibbs") == 0) {
+		rc = nargs == 2 ? solve_k_from_gibbs(args, out, outlen) : -2;
+	} else if (strcmp(name, "nernst") == 0) {
+		rc = nargs == 3 ? solve_nernst(args, out, outlen) : -2;
+	} else if (strcmp(name, "gibbs_cell") == 0) {
+		rc = nargs == 2 ? solve_gibbs_cell(args, out, outlen) : -2;
+	} else if (strcmp(name, "electrolysis_time") == 0) {
+		rc = nargs == 4 ? solve_electrolysis_time(args, out, outlen) : -2;
 	} else {
 		return 0;
 	}

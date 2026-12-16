@@ -71,6 +71,9 @@ def magnitude(answer):
     return match.group(0) if match else None
 
 
+_PAIRS_CACHE = {}
+
+
 def draw_edge(graph, rng):
     """An edge the graph admits between two relations of the same subject.
 
@@ -80,17 +83,22 @@ def draw_edge(graph, rng):
     a chain inside one domain; a curated pair list would be stricter still, and
     that is a piece of authoring this script does not pretend to do.
     """
-    pairs = []
-    for source, edges in graph.items():
-        for target, slot, factor in edges:
-            if factor != 1.0:
-                continue
-            if RELATIONS[source].subject != RELATIONS[target].subject:
-                continue
-            pairs.append((source, target, slot, factor))
+    key = id(graph)
+    pairs = _PAIRS_CACHE.get(key)
+    if pairs is None:
+        pairs = []
+        for source, edges in graph.items():
+            for target, slot, factor in edges:
+                if factor != 1.0:
+                    continue
+                if RELATIONS[source].subject != RELATIONS[target].subject:
+                    continue
+                pairs.append((source, target, slot, factor))
+        pairs = sorted(pairs)
+        _PAIRS_CACHE[key] = pairs
     if not pairs:
         return None
-    return rng.choice(sorted(pairs))
+    return rng.choice(pairs)
 
 
 def one_row(rng, graph):

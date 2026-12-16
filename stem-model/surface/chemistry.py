@@ -681,3 +681,605 @@ TEMPLATES["vsepr_bond_angle"] = [
     "A VSEPR table lists the angle for {electron_domains} electron domains and {lone_pairs} lone pairs. What angle does this molecule have?",
     "What bond angle, in degrees, corresponds to {electron_domains} electron domains and {lone_pairs} lone pairs?",
 ]
+
+TEMPLATES["stoich_rate"] = [
+    "For a reaction whose balanced equation has coefficient {coeff_given} on species A and coefficient {coeff_target} on species B, species A is consumed at a rate of {rate} M/s. What is the rate of formation of B?",
+    "In a reaction, species A has stoichiometric coefficient {coeff_given} and disappears at {rate} M/s. Species B has coefficient {coeff_target}. Find the rate at which B forms.",
+    "A reactant with coefficient {coeff_given} is consumed at an initial rate of {rate} M/s, while the product has coefficient {coeff_target}. Determine the product's rate of formation.",
+    "The balanced equation shows coefficient {coeff_given} for the species disappearing at {rate} M/s and coefficient {coeff_target} for the species appearing. Calculate the rate of appearance.",
+    "Species A is consumed at {rate} M/s and has coefficient {coeff_given}; the product B has coefficient {coeff_target} in the balanced reaction. Find the rate of formation of B in M/s.",
+    "For the reaction, the rate of disappearance of the species with coefficient {coeff_given} is {rate} M/s. Find the rate of appearance of the species with coefficient {coeff_target}.",
+    "One species in a balanced reaction has coefficient {coeff_given} and is consumed at {rate} M/s. Another has coefficient {coeff_target}. What is the latter's rate of formation?",
+    "A stoichiometric coefficient of {coeff_given} belongs to the reactant consumed at {rate} M/s, and the coefficient of the product is {coeff_target}. Determine the rate of formation of the product.",
+    "Given coefficient {coeff_given} on the reactant consumed at {rate} M/s and coefficient {coeff_target} on the product, find the product's rate of formation.",
+    "What rate of formation does a product have when its coefficient is {coeff_target} and the reactant with coefficient {coeff_given} is consumed at {rate} M/s?",
+]
+
+TEMPLATES["avg_rate_coeff"] = [
+    "A reactant whose stoichiometric coefficient in the balanced equation is {coeff} falls in concentration by {change} M over {time} s. What is the average rate of the reaction?",
+    "Find the average rate of reaction when a species of coefficient {coeff} decreases by {change} M in {time} s.",
+    "The concentration of a reactant with coefficient {coeff} drops by {change} M during {time} s. Calculate the average reaction rate.",
+    "For a reaction where the reactant has coefficient {coeff}, the concentration changes by {change} M in {time} s. Determine the average rate of reaction.",
+    "A species with coefficient {coeff} is consumed at an average concentration change of {change} M over {time} s. Find the average rate of the reaction.",
+    "What is the reaction rate if a reactant whose coefficient is {coeff} changes by {change} M over {time} s?",
+    "Given a reactant coefficient of {coeff} and a concentration change of {change} M over {time} s, calculate the average rate of the reaction.",
+    "A balanced equation gives the reactant coefficient {coeff}. Its concentration falls {change} M in {time} s. Find the reaction rate.",
+    "Compute the average rate of reaction for a species of coefficient {coeff} whose concentration decreases by {change} M in {time} s.",
+    "The reactant has coefficient {coeff}; its concentration drops {change} M in {time} s. What is the average rate of reaction?",
+]
+
+TEMPLATES["order_from_rates"] = [
+    "In trial 1 the concentration of reactant A is {c1} M and the initial rate is {r1} M/s. In trial 2 the concentration of A is {c2} M and the initial rate is {r2} M/s. Find the reaction order with respect to A.",
+    "Two trials compare reactant A. Trial 1 uses [A] = {c1} M with initial rate {r1} M/s; trial 2 uses [A] = {c2} M with initial rate {r2} M/s. Determine the order in A.",
+    "An experiment measures an initial rate of {r1} M/s when [A] = {c1} M, and {r2} M/s when [A] = {c2} M. What is the reaction order with respect to A?",
+    "From the data, [A] = {c1} M gives an initial rate of {r1} M/s, while [A] = {c2} M gives {r2} M/s. Calculate the order of the reaction in A.",
+    "Find the order with respect to A if doubling or changing its concentration from {c1} M to {c2} M changes the initial rate from {r1} M/s to {r2} M/s.",
+    "A kinetics experiment reports initial rates of {r1} M/s at {c1} M A and {r2} M/s at {c2} M A. Determine the reaction order in A.",
+    "Given two trials with concentration {c1} M and rate {r1} M/s, then concentration {c2} M and rate {r2} M/s, what is the order in A?",
+    "What reaction order with respect to A follows from an initial rate of {r1} M/s at [A] = {c1} M and {r2} M/s at [A] = {c2} M?",
+    "Trial 1 has [A] = {c1} M and rate {r1} M/s; trial 2 has [A] = {c2} M and rate {r2} M/s. Compute the order in A from the method of initial rates.",
+    "Determine the order of reaction in A using the initial rates {r1} M/s at {c1} M and {r2} M/s at {c2} M.",
+]
+
+TEMPLATES["order_from_factor"] = [
+    "When the concentration of a reactant is multiplied by {f_conc}, the rate of the reaction is multiplied by {f_rate}. What is the reaction order with respect to that reactant?",
+    "A concentration change by a factor of {f_conc} changes the rate by a factor of {f_rate}. Find the reaction order in that reactant.",
+    "If multiplying a reactant's concentration by {f_conc} multiplies the rate by {f_rate}, what is the order in that reactant?",
+    "The rate increases by a factor of {f_rate} when a reactant concentration increases by a factor of {f_conc}. Determine the reaction order.",
+    "Find the order with respect to a reactant when its concentration is scaled by {f_conc} and the rate scales by {f_rate}.",
+    "What is the order in a reactant if its concentration is multiplied by {f_conc} and the rate is multiplied by {f_rate}?",
+    "A factor of {f_conc} on one concentration produces a factor of {f_rate} on the rate. Calculate the order with respect to that reactant.",
+    "Determine the reaction order from a concentration multiplier of {f_conc} and a rate multiplier of {f_rate}.",
+    "Scaling a reactant concentration by {f_conc} scales the rate by {f_rate}. What order in that reactant does this show?",
+    "Given a concentration factor of {f_conc} and a rate factor of {f_rate}, find the order of the reaction in that reactant.",
+]
+
+TEMPLATES["rate_law_rate"] = [
+    "A reaction has the rate law rate = k[A]^{oA}[B]^{oB} with k = {k}. Find the reaction rate when [A] = {cA} M and [B] = {cB} M.",
+    "The rate law is rate = k[A]^{oA}[B]^{oB}, with rate constant {k}. Calculate the rate for [A] = {cA} M and [B] = {cB} M.",
+    "For a reaction with rate constant {k}, order {oA} in A and order {oB} in B, what is the rate when [A] = {cA} M and [B] = {cB} M?",
+    "Use the rate law rate = k[A]^{oA}[B]^{oB} to find the rate for k = {k}, [A] = {cA} M, and [B] = {cB} M.",
+    "Given k = {k}, rate = k[A]^{oA}[B]^{oB}, find the rate at [A] = {cA} M and [B] = {cB} M.",
+    "The reaction is order {oA} in A and order {oB} in B with k = {k}. Determine its rate at [A] = {cA} M and [B] = {cB} M.",
+    "Calculate the reaction rate from rate = k[A]^{oA}[B]^{oB} using k = {k}, [A] = {cA} M, and [B] = {cB} M.",
+    "What rate does rate = k[A]^{oA}[B]^{oB} predict when k = {k}, [A] = {cA} M, and [B] = {cB} M?",
+    "A reaction follows rate = k[A]^{oA}[B]^{oB}. With k = {k}, [A] = {cA} M, and [B] = {cB} M, find the rate in M/s.",
+    "Find the rate of reaction for k = {k} and concentrations [A] = {cA} M and [B] = {cB} M, given orders {oA} in A and {oB} in B.",
+]
+
+TEMPLATES["rate_constant"] = [
+    "The initial rate of a reaction is {rate} M/s when [A] = {cA} M and [B] = {cB} M. The reaction is order {oA} in A and order {oB} in B. Find the rate constant.",
+    "Find the rate constant when the rate is {rate} M/s at [A] = {cA} M and [B] = {cB} M, with order {oA} in A and {oB} in B.",
+    "A reaction has initial rate {rate} M/s for [A] = {cA} M and [B] = {cB} M. Given the orders {oA} in A and {oB} in B, calculate k.",
+    "Calculate the rate constant for a reaction whose rate is {rate} M/s at [A] = {cA} M and [B] = {cB} M, with orders {oA} and {oB} in A and B respectively.",
+    "Given an initial rate of {rate} M/s, [A] = {cA} M, [B] = {cB} M, order {oA} in A, and order {oB} in B, determine the rate constant.",
+    "What rate constant gives a rate of {rate} M/s when [A] = {cA} M and [B] = {cB} M, with order {oA} in A and {oB} in B?",
+    "The rate is {rate} M/s at [A] = {cA} M and [B] = {cB} M, and the reaction is order {oA} in A and order {oB} in B. Find k.",
+    "Determine the rate constant from a rate of {rate} M/s, concentrations [A] = {cA} M and [B] = {cB} M, and orders {oA} in A and {oB} in B.",
+    "With rate {rate} M/s at [A] = {cA} M and [B] = {cB} M, and reaction orders {oA} for A and {oB} for B, find the rate constant.",
+    "Find k for a reaction of rate {rate} M/s when [A] = {cA} M and [B] = {cB} M, with order {oA} in A and order {oB} in B.",
+]
+
+TEMPLATES["elementary_rate"] = [
+    "An elementary step has rate constant {k} and is order {coeff} in reactant A. Find its rate when [A] = {conc} M.",
+    "For an elementary reaction that is order {coeff} in A with rate constant {k}, what is the rate at [A] = {conc} M?",
+    "A reaction step has rate constant {k} and depends on [A]^{coeff}. Calculate its rate when [A] = {conc} M.",
+    "Given an elementary step with k = {k} and order {coeff} in A, find the rate at [A] = {conc} M.",
+    "An elementary step of order {coeff} in A has k = {k}. Determine its rate at [A] = {conc} M.",
+    "What rate results from an elementary step with rate constant {k}, order {coeff} in A, and [A] = {conc} M?",
+    "Calculate the rate of an elementary reaction with coefficient {coeff} in A and k = {k} when [A] = {conc} M.",
+    "A single-step reaction has rate constant {k} and is order {coeff} in A. Find the rate at [A] = {conc} M.",
+    "Find the rate for an elementary step with k = {k}, order {coeff} in A, and concentration {conc} M.",
+    "Given rate constant {k} and order {coeff} in A for an elementary step, what is the rate when [A] = {conc} M?",
+]
+
+TEMPLATES["first_order_conc"] = [
+    "A first-order reaction starts at [A]0 = {c0} M with rate constant k = {k} per second. What is the concentration of A after {t} s?",
+    "Find the concentration remaining after {t} s for a first-order reaction with [A]0 = {c0} M and k = {k} per second.",
+    "A first-order reaction begins with {c0} M and has rate constant {k} per second. Calculate [A] at {t} s.",
+    "Given initial concentration {c0} M, rate constant {k} per second, and time {t} s, find [A] for a first-order reaction.",
+    "Use the first-order integrated rate law to find [A] after {t} s when [A]0 = {c0} M and k = {k} per second.",
+    "What is the concentration of A after {t} s if a first-order reaction starts at {c0} M with k = {k} per second?",
+    "A first-order reaction has [A]0 = {c0} M and rate constant {k} per second. Determine its concentration after {t} s.",
+    "Calculate the remaining concentration at {t} s for a first-order reaction starting at {c0} M with k = {k} per second.",
+    "For a first-order reaction with rate constant {k} per second and initial concentration {c0} M, what is [A] at {t} s?",
+    "Find [A] after {t} s for a first-order process whose rate constant is {k} per second and whose initial concentration is {c0} M.",
+]
+
+TEMPLATES["first_order_time"] = [
+    "A first-order reaction has an initial concentration of {c0} M and a rate constant of {k} per second. How long does it take for the concentration to fall to {ct} M?",
+    "Find the time needed for a first-order reaction to fall from {c0} M to {ct} M with rate constant {k} per second.",
+    "A first-order reaction with k = {k} per second starts at {c0} M. How many seconds until [A] = {ct} M?",
+    "Calculate the time for a first-order reaction to drop from {c0} M to {ct} M when k = {k} per second.",
+    "Given a first-order reaction with initial concentration {c0} M and rate constant {k} per second, how long until [A] reaches {ct} M?",
+    "What time does a first-order reaction need to go from {c0} M to {ct} M at rate constant {k} per second?",
+    "For a first-order reaction with [A]0 = {c0} M and [A]t = {ct} M, find the required time when k = {k} per second.",
+    "A first-order reaction has k = {k} per second. Determine how much time passes as its concentration falls from {c0} M to {ct} M.",
+    "How long must a first-order reaction run to go from {c0} M to {ct} M if its rate constant is {k} per second?",
+    "Find t when a first-order reaction with rate constant {k} per second falls from {c0} M to {ct} M.",
+]
+
+TEMPLATES["first_order_k"] = [
+    "In a first-order reaction the concentration falls from {c0} M to {ct} M over {t} s. Find the rate constant.",
+    "Find the rate constant for a first-order reaction whose concentration drops from {c0} M to {ct} M in {t} s.",
+    "A first-order reaction changes [A] from {c0} M to {ct} M during {t} s. Calculate k.",
+    "What is the first-order rate constant if [A] falls from {c0} M to {ct} M in {t} s?",
+    "Use the first-order integrated rate law to find k from [A]0 = {c0} M, [A]t = {ct} M, and t = {t} s.",
+    "A first-order reaction starts at {c0} M and reaches {ct} M after {t} s. Determine its rate constant.",
+    "Calculate the rate constant for a first-order process that falls from {c0} M to {ct} M over {t} s.",
+    "Given initial concentration {c0} M, final concentration {ct} M, and elapsed time {t} s for a first-order reaction, find k.",
+    "Find k when a first-order reaction drops from {c0} M to {ct} M in {t} s.",
+    "The concentration in a first-order reaction goes from {c0} M to {ct} M over {t} s. What is the rate constant?",
+]
+
+TEMPLATES["first_order_half"] = [
+    "A reaction is first order with rate constant k = {k} per second. Find its half-life.",
+    "Find the half-life of a first-order reaction whose rate constant is {k} per second.",
+    "What is the half-life when a first-order reaction has k = {k} per second?",
+    "Calculate the half-life for a first-order reaction with rate constant {k} per second.",
+    "Given k = {k} per second for a first-order reaction, determine its half-life in seconds.",
+    "A first-order reaction has rate constant {k} per second. How long is its half-life?",
+    "Determine the half-life of a first-order process with k = {k} per second.",
+    "For a first-order reaction with rate constant {k} per second, what is t1/2?",
+    "Find the half-life in seconds of a first-order reaction with k = {k} per second.",
+    "What half-life does a first-order reaction have if its rate constant is {k} per second?",
+]
+
+TEMPLATES["second_order_conc"] = [
+    "A second-order reaction begins with [A]0 = {c0} M and has rate constant {k} L/(mol s). Find [A] after {t} s.",
+    "Find the concentration remaining after {t} s for a second-order reaction with [A]0 = {c0} M and k = {k} L/(mol s).",
+    "A second-order reaction starts at {c0} M with rate constant {k} L/(mol s). Calculate [A] at {t} s.",
+    "Given [A]0 = {c0} M, k = {k} L/(mol s), and time {t} s, find the concentration for a second-order reaction.",
+    "Use the second-order integrated rate law to find [A] after {t} s for [A]0 = {c0} M and k = {k} L/(mol s).",
+    "What is [A] after {t} s if a second-order reaction starts at {c0} M with rate constant {k} L/(mol s)?",
+    "A second-order reaction has initial concentration {c0} M and rate constant {k} L/(mol s). Determine its concentration after {t} s.",
+    "Calculate the remaining concentration at {t} s for a second-order reaction starting at {c0} M with k = {k} L/(mol s).",
+    "For a second-order reaction with k = {k} L/(mol s) and [A]0 = {c0} M, find [A] at {t} s.",
+    "Find [A] after {t} s for a second-order process with rate constant {k} L/(mol s) and initial concentration {c0} M.",
+]
+
+TEMPLATES["second_order_half"] = [
+    "A second-order reaction has initial concentration {c0} M and rate constant {k} L/(mol s). Find its half-life.",
+    "Find the half-life of a second-order reaction with [A]0 = {c0} M and k = {k} L/(mol s).",
+    "What is the half-life when a second-order reaction starts at {c0} M with rate constant {k} L/(mol s)?",
+    "Calculate the half-life for a second-order reaction whose initial concentration is {c0} M and k = {k} L/(mol s).",
+    "Given [A]0 = {c0} M and k = {k} L/(mol s) for a second-order reaction, determine its half-life in seconds.",
+    "A second-order reaction has rate constant {k} L/(mol s) and starts at {c0} M. How long is its half-life?",
+    "Determine the half-life of a second-order process with [A]0 = {c0} M and k = {k} L/(mol s).",
+    "For a second-order reaction with [A]0 = {c0} M and rate constant {k} L/(mol s), what is t1/2?",
+    "Find the half-life in seconds of a second-order reaction with initial concentration {c0} M and k = {k} L/(mol s).",
+    "What half-life does a second-order reaction have if [A]0 = {c0} M and k = {k} L/(mol s)?",
+]
+
+TEMPLATES["second_order_k"] = [
+    "In a second-order reaction the concentration falls from {c0} M to {ct} M over {t} s. Find the rate constant.",
+    "Find the rate constant for a second-order reaction whose concentration drops from {c0} M to {ct} M in {t} s.",
+    "A second-order reaction changes [A] from {c0} M to {ct} M during {t} s. Calculate k.",
+    "What is the second-order rate constant if [A] falls from {c0} M to {ct} M in {t} s?",
+    "Use the second-order integrated rate law to find k from [A]0 = {c0} M, [A]t = {ct} M, and t = {t} s.",
+    "A second-order reaction starts at {c0} M and reaches {ct} M after {t} s. Determine its rate constant.",
+    "Calculate the rate constant for a second-order process that falls from {c0} M to {ct} M over {t} s.",
+    "Given initial concentration {c0} M, final concentration {ct} M, and elapsed time {t} s for a second-order reaction, find k.",
+    "Find k when a second-order reaction drops from {c0} M to {ct} M in {t} s.",
+    "The concentration in a second-order reaction goes from {c0} M to {ct} M over {t} s. What is the rate constant?",
+]
+
+TEMPLATES["zero_order_conc"] = [
+    "A zero-order reaction starts with [A]0 = {c0} M and has rate constant {k} M/s. What is [A] after {t} s?",
+    "Find the concentration remaining after {t} s for a zero-order reaction with [A]0 = {c0} M and k = {k} M/s.",
+    "A zero-order reaction starts at {c0} M with rate constant {k} M/s. Calculate [A] at {t} s.",
+    "Given initial concentration {c0} M, rate constant {k} M/s, and time {t} s, find [A] for a zero-order reaction.",
+    "Use the zero-order integrated rate law to find [A] after {t} s when [A]0 = {c0} M and k = {k} M/s.",
+    "What is [A] after {t} s if a zero-order reaction starts at {c0} M with rate constant {k} M/s?",
+    "A zero-order reaction has initial concentration {c0} M and rate constant {k} M/s. Determine its concentration after {t} s.",
+    "Calculate the remaining concentration at {t} s for a zero-order reaction starting at {c0} M with k = {k} M/s.",
+    "For a zero-order reaction with k = {k} M/s and [A]0 = {c0} M, find [A] at {t} s.",
+    "Find [A] after {t} s for a zero-order process with rate constant {k} M/s and initial concentration {c0} M.",
+]
+
+TEMPLATES["zero_order_half"] = [
+    "A zero-order reaction has initial concentration {c0} M and rate constant {k} M/s. Find its half-life.",
+    "Find the half-life of a zero-order reaction with [A]0 = {c0} M and k = {k} M/s.",
+    "What is the half-life when a zero-order reaction starts at {c0} M with rate constant {k} M/s?",
+    "Calculate the half-life for a zero-order reaction whose initial concentration is {c0} M and k = {k} M/s.",
+    "Given [A]0 = {c0} M and k = {k} M/s for a zero-order reaction, determine its half-life in seconds.",
+    "A zero-order reaction has rate constant {k} M/s and starts at {c0} M. How long is its half-life?",
+    "Determine the half-life of a zero-order process with [A]0 = {c0} M and k = {k} M/s.",
+    "For a zero-order reaction with [A]0 = {c0} M and rate constant {k} M/s, what is t1/2?",
+    "Find the half-life in seconds of a zero-order reaction with initial concentration {c0} M and k = {k} M/s.",
+    "What half-life does a zero-order reaction have if [A]0 = {c0} M and k = {k} M/s?",
+]
+
+TEMPLATES["zero_order_k"] = [
+    "In a zero-order reaction the concentration falls from {c0} M to {ct} M over {t} s. Find the rate constant.",
+    "Find the rate constant for a zero-order reaction whose concentration drops from {c0} M to {ct} M in {t} s.",
+    "A zero-order reaction changes [A] from {c0} M to {ct} M during {t} s. Calculate k.",
+    "What is the zero-order rate constant if [A] falls from {c0} M to {ct} M in {t} s?",
+    "Use the zero-order integrated rate law to find k from [A]0 = {c0} M, [A]t = {ct} M, and t = {t} s.",
+    "A zero-order reaction starts at {c0} M and reaches {ct} M after {t} s. Determine its rate constant.",
+    "Calculate the rate constant for a zero-order process that falls from {c0} M to {ct} M over {t} s.",
+    "Given initial concentration {c0} M, final concentration {ct} M, and elapsed time {t} s for a zero-order reaction, find k.",
+    "Find k when a zero-order reaction drops from {c0} M to {ct} M in {t} s.",
+    "The concentration in a zero-order reaction goes from {c0} M to {ct} M over {t} s. What is the rate constant?",
+]
+
+TEMPLATES["order_from_half_life"] = [
+    "Two trials of a reaction start at different concentrations. When the initial concentration is {c1} M the half-life is {t1} s; when it is {c2} M the half-life is {t2} s. Find the reaction order.",
+    "Find the reaction order when a half-life changes from {t1} s at {c1} M to {t2} s at {c2} M.",
+    "A reaction has a half-life of {t1} s at initial concentration {c1} M and {t2} s at {c2} M. Determine its order.",
+    "Given two trials with [A]0 = {c1} M giving t1/2 = {t1} s and [A]0 = {c2} M giving t1/2 = {t2} s, calculate the order.",
+    "What reaction order is consistent with half-lives of {t1} s at {c1} M and {t2} s at {c2} M?",
+    "The half-life is {t1} s when the concentration is {c1} M and {t2} s when the concentration is {c2} M. Find the order of reaction.",
+    "Calculate the reaction order from half-life {t1} s at concentration {c1} M and half-life {t2} s at concentration {c2} M.",
+    "For a reaction with half-life {t1} s at {c1} M and {t2} s at {c2} M, determine the order.",
+    "Determine the order of a reaction whose half-life is {t1} s at {c1} M and {t2} s at {c2} M.",
+    "What order follows from initial concentration {c1} M having half-life {t1} s and initial concentration {c2} M having half-life {t2} s?",
+]
+
+TEMPLATES["arrhenius_ea"] = [
+    "The rate constant of a reaction is {k1} per second at {T1} K and {k2} per second at {T2} K. Find the activation energy in kJ/mol.",
+    "Find the activation energy when k changes from {k1} per second at {T1} K to {k2} per second at {T2} K.",
+    "A reaction has rate constant {k1} per second at {T1} K and {k2} per second at {T2} K. Calculate Ea in kJ/mol.",
+    "Use the two-point Arrhenius equation to find the activation energy from k1 = {k1} per second at {T1} K and k2 = {k2} per second at {T2} K.",
+    "Given rate constants {k1} per second at {T1} K and {k2} per second at {T2} K, determine the activation energy in kJ/mol.",
+    "What activation energy gives a rate constant of {k1} per second at {T1} K and {k2} per second at {T2} K?",
+    "Calculate the activation energy in kJ/mol for a reaction whose rate constant is {k1} per second at {T1} K and {k2} per second at {T2} K.",
+    "The rate constant rises from {k1} per second at {T1} K to {k2} per second at {T2} K. Find the activation energy.",
+    "Determine Ea in kJ/mol from rate constants {k1} per second at {T1} K and {k2} per second at {T2} K.",
+    "At {T1} K the rate constant is {k1} per second, and at {T2} K it is {k2} per second. Find the activation energy in kJ/mol.",
+]
+
+TEMPLATES["arrhenius_k2"] = [
+    "A reaction has rate constant {k1} per second at {T1} K and an activation energy of {ea} kJ/mol. Find the rate constant at {T2} K.",
+    "Find the new rate constant at {T2} K when a reaction has k = {k1} per second at {T1} K and Ea = {ea} kJ/mol.",
+    "A reaction with k = {k1} per second at {T1} K has activation energy {ea} kJ/mol. Calculate k at {T2} K.",
+    "Given k1 = {k1} per second at {T1} K and activation energy {ea} kJ/mol, find the rate constant at {T2} K.",
+    "Use the Arrhenius equation to find k at {T2} K from k1 = {k1} per second at {T1} K and Ea = {ea} kJ/mol.",
+    "What rate constant does a reaction have at {T2} K if its rate constant at {T1} K is {k1} per second and Ea = {ea} kJ/mol?",
+    "Calculate the rate constant at {T2} K for a reaction with activation energy {ea} kJ/mol and k = {k1} per second at {T1} K.",
+    "The rate constant at {T1} K is {k1} per second and Ea is {ea} kJ/mol. Determine k at {T2} K.",
+    "Determine the rate constant at {T2} K from k1 = {k1} per second at {T1} K and Ea = {ea} kJ/mol.",
+    "At {T1} K a reaction has k = {k1} per second and Ea = {ea} kJ/mol. Find its rate constant at {T2} K.",
+]
+
+TEMPLATES["arrhenius_k"] = [
+    "A reaction has Arrhenius pre-exponential factor {A} per second and activation energy {ea} kJ/mol. Find the rate constant at {T} K.",
+    "Find the rate constant at {T} K for a reaction with A = {A} per second and Ea = {ea} kJ/mol.",
+    "Calculate k at {T} K when the pre-exponential factor is {A} per second and the activation energy is {ea} kJ/mol.",
+    "Given A = {A} per second and Ea = {ea} kJ/mol, determine the rate constant at {T} K.",
+    "Use the Arrhenius equation k = A e^(-Ea/RT) to find k at {T} K for A = {A} per second and Ea = {ea} kJ/mol.",
+    "What rate constant results at {T} K from A = {A} per second and Ea = {ea} kJ/mol?",
+    "A reaction has A = {A} per second and Ea = {ea} kJ/mol. Calculate its rate constant at {T} K.",
+    "Find k at {T} K for a reaction whose pre-exponential factor is {A} per second and whose activation energy is {ea} kJ/mol.",
+    "Determine the rate constant at {T} K from A = {A} per second and Ea = {ea} kJ/mol.",
+    "At {T} K, what is the rate constant for a reaction with A = {A} per second and Ea = {ea} kJ/mol?",
+]
+
+TEMPLATES["arrhenius_fraction"] = [
+    "For a reaction with activation energy {ea} kJ/mol at {T} K, what fraction of collisions has enough energy to react?",
+    "Find the fraction of collisions with sufficient energy when Ea = {ea} kJ/mol and T = {T} K.",
+    "Calculate the fraction e^(-Ea/RT) for an activation energy of {ea} kJ/mol at {T} K.",
+    "What fraction of collisions exceeds the activation energy {ea} kJ/mol at {T} K?",
+    "Given Ea = {ea} kJ/mol and T = {T} K, determine the fraction of collisions with enough energy to react.",
+    "A reaction has activation energy {ea} kJ/mol at {T} K. Find the fraction of collisions that have sufficient energy.",
+    "Determine the energy-sufficient collision fraction for Ea = {ea} kJ/mol at {T} K.",
+    "Calculate the fraction of collisions able to react when the activation energy is {ea} kJ/mol at {T} K.",
+    "At {T} K, what fraction of collisions has energy at least {ea} kJ/mol?",
+    "Find e^(-Ea/RT) for Ea = {ea} kJ/mol and T = {T} K.",
+]
+
+TEMPLATES["ea_from_slope"] = [
+    "An Arrhenius plot of ln k against 1/T has a slope of {slope} K. Find the activation energy in kJ/mol.",
+    "Find the activation energy when the slope of ln k versus 1/T is {slope} K.",
+    "A plot of ln k against 1/T gives a slope of {slope} K. Calculate Ea in kJ/mol.",
+    "The slope of an Arrhenius plot is {slope} K. Determine the activation energy in kJ/mol.",
+    "Given a slope of {slope} K for ln k vs 1/T, find the activation energy.",
+    "What activation energy corresponds to an Arrhenius slope of {slope} K?",
+    "Calculate Ea in kJ/mol from an Arrhenius plot slope of {slope} K.",
+    "An Arrhenius plot has slope {slope} K. Find Ea.",
+    "Determine the activation energy in kJ/mol if the slope of ln k against 1/T is {slope} K.",
+    "The slope of ln k versus 1/T is {slope} K. What is the activation energy in kJ/mol?",
+]
+
+TEMPLATES["profile_enthalpy"] = [
+    "A reaction energy profile has a forward activation energy of {ea_fwd} kJ/mol and a reverse activation energy of {ea_rev} kJ/mol. Find the enthalpy change of the reaction in kJ/mol.",
+    "Find the enthalpy change when the forward activation energy is {ea_fwd} kJ/mol and the reverse activation energy is {ea_rev} kJ/mol.",
+    "A energy profile shows Ea(forward) = {ea_fwd} kJ/mol and Ea(reverse) = {ea_rev} kJ/mol. Calculate the enthalpy change.",
+    "Given forward activation energy {ea_fwd} kJ/mol and reverse activation energy {ea_rev} kJ/mol, determine the reaction enthalpy.",
+    "What is the reaction enthalpy if the forward and reverse activation energies are {ea_fwd} kJ/mol and {ea_rev} kJ/mol?",
+    "Calculate ΔH in kJ/mol for a reaction whose forward activation energy is {ea_fwd} kJ/mol and reverse activation energy is {ea_rev} kJ/mol.",
+    "A reaction profile gives a forward barrier of {ea_fwd} kJ/mol and a reverse barrier of {ea_rev} kJ/mol. Find the enthalpy change.",
+    "Determine the enthalpy change from a forward activation energy of {ea_fwd} kJ/mol and a reverse activation energy of {ea_rev} kJ/mol.",
+    "With forward Ea = {ea_fwd} kJ/mol and reverse Ea = {ea_rev} kJ/mol, find ΔH in kJ/mol.",
+    "Find the enthalpy change of a reaction whose forward activation energy is {ea_fwd} kJ/mol and reverse activation energy is {ea_rev} kJ/mol.",
+]
+
+TEMPLATES["second_order_time"] = [
+    "In a second-order reaction the concentration falls from {c0} M to {ct} M with rate constant {k} L/(mol s). How long does this take?",
+    "Find the time for a second-order reaction to fall from {c0} M to {ct} M when k = {k} L/(mol s).",
+    "A second-order reaction with rate constant {k} L/(mol s) drops from {c0} M to {ct} M. How long does it take?",
+    "Calculate the time required for a second-order reaction with [A]0 = {c0} M and [A]t = {ct} M when k = {k} L/(mol s).",
+    "Given a second-order reaction starting at {c0} M and ending at {ct} M with k = {k} L/(mol s), how much time passes?",
+    "What time does a second-order reaction need to go from {c0} M to {ct} M at rate constant {k} L/(mol s)?",
+    "Use the second-order integrated rate law to find the time for [A] to fall from {c0} M to {ct} M with k = {k} L/(mol s).",
+    "A second-order reaction has [A]0 = {c0} M and k = {k} L/(mol s). How long until [A] = {ct} M?",
+    "Determine the time needed for a second-order reaction to decrease from {c0} M to {ct} M when k = {k} L/(mol s).",
+    "How many seconds does a second-order reaction with k = {k} L/(mol s) take to fall from {c0} M to {ct} M?",
+]
+
+TEMPLATES["zero_order_time"] = [
+    "A zero-order reaction falls in concentration from {c0} M to {ct} M with rate constant {k} M/s. How long does this take?",
+    "Find the time for a zero-order reaction to fall from {c0} M to {ct} M when k = {k} M/s.",
+    "A zero-order reaction with rate constant {k} M/s drops from {c0} M to {ct} M. How long does it take?",
+    "Calculate the time required for a zero-order reaction with [A]0 = {c0} M and [A]t = {ct} M when k = {k} M/s.",
+    "Given a zero-order reaction starting at {c0} M and ending at {ct} M with k = {k} M/s, how much time passes?",
+    "What time does a zero-order reaction need to go from {c0} M to {ct} M at rate constant {k} M/s?",
+    "Use the zero-order integrated rate law to find the time for [A] to fall from {c0} M to {ct} M with k = {k} M/s.",
+    "A zero-order reaction has [A]0 = {c0} M and k = {k} M/s. How long until [A] = {ct} M?",
+    "Determine the time needed for a zero-order reaction to decrease from {c0} M to {ct} M when k = {k} M/s.",
+    "How many seconds does a zero-order reaction with k = {k} M/s take to fall from {c0} M to {ct} M?",
+]
+
+TEMPLATES["avg_atomic_mass"] = [
+    "An element has two isotopes: one with mass {mass1} amu and percent abundance {abundance1}, and another with mass {mass2} amu and percent abundance {abundance2}. Find its average atomic mass in amu.",
+    "Find the average atomic mass of an element with isotopes of mass {mass1} amu ({abundance1}%) and {mass2} amu ({abundance2}%).",
+    "Using isotope masses {mass1} amu and {mass2} amu with percent abundances {abundance1} and {abundance2}, calculate the average atomic mass.",
+    "A sample has isotopes at {mass1} amu with abundance {abundance1} and {mass2} amu with abundance {abundance2}. What is the average atomic mass?",
+    "Calculate the average atomic mass from isotope masses {mass1} amu and {mass2} amu whose percent abundances are {abundance1} and {abundance2}.",
+    "Two isotopes of mass {mass1} amu and {mass2} amu occur at {abundance1}% and {abundance2}%. Determine the element's average atomic mass.",
+    "What average atomic mass results from isotopes {mass1} amu at {abundance1}% abundance and {mass2} amu at {abundance2}%?",
+    "Given isotope masses {mass1} amu and {mass2} amu and percent abundances {abundance1} and {abundance2}, find the average atomic mass.",
+]
+
+TEMPLATES["effective_nuclear_charge"] = [
+    "An electron in an atom with atomic number {Z} experiences shielding from core electrons equal to {shielding}. Estimate the effective nuclear charge.",
+    "Find the effective nuclear charge for an atom with Z = {Z} and shielding constant {shielding}.",
+    "An atom has atomic number {Z} and core shielding {shielding}. Calculate Z_eff.",
+    "Calculate the effective nuclear charge when the nuclear charge is {Z} and the shielding is {shielding}.",
+    "Given Z = {Z} and shielding {shielding}, what is the effective nuclear charge?",
+    "What effective nuclear charge does an electron see when Z is {Z} and shielding equals {shielding}?",
+    "Determine the effective nuclear charge for nuclear charge {Z} with shielding {shielding}.",
+    "For atomic number {Z} and shielding {shielding}, find the effective nuclear charge.",
+]
+
+TEMPLATES["formal_charge"] = [
+    "A Lewis structure gives an atom {valence} valence electrons, {nonbonding} nonbonding electrons, and {bonds} bonds. Calculate the formal charge on that atom.",
+    "Find the formal charge for an atom with {valence} valence electrons, {nonbonding} nonbonding electrons, and {bonds} bonds.",
+    "An atom in a Lewis structure has {bonds} bonds, {nonbonding} nonbonding electrons, and {valence} valence electrons. What is its formal charge?",
+    "Calculate the formal charge when valence electrons are {valence}, nonbonding electrons are {nonbonding}, and bonds are {bonds}.",
+    "Given {valence} valence electrons, {nonbonding} nonbonding electrons, and {bonds} bonds, determine the formal charge.",
+    "What formal charge does an atom carry with {valence} valence electrons, {bonds} bonds, and {nonbonding} nonbonding electrons?",
+    "Determine the formal charge for {valence} valence electrons, {nonbonding} nonbonding electrons, and {bonds} bonds.",
+    "For an atom with valence {valence}, nonbonding {nonbonding}, and bonds {bonds}, find the formal charge.",
+]
+
+TEMPLATES["bond_order"] = [
+    "A molecular orbital diagram places {bonding} electrons in bonding orbitals and {antibonding} in antibonding orbitals. Find the bond order.",
+    "Find the bond order when bonding electrons number {bonding} and antibonding electrons number {antibonding}.",
+    "An MO diagram has {bonding} bonding electrons and {antibonding} antibonding electrons. Calculate the bond order.",
+    "Calculate bond order from {bonding} bonding electrons and {antibonding} antibonding electrons.",
+    "Given {bonding} bonding electrons and {antibonding} antibonding electrons, what is the bond order?",
+    "What bond order results from {bonding} bonding and {antibonding} antibonding electrons?",
+    "Determine the bond order for {bonding} bonding electrons and {antibonding} antibonding electrons.",
+    "With {bonding} bonding electrons and {antibonding} antibonding electrons, find the bond order.",
+]
+
+TEMPLATES["unit_cell_density"] = [
+    "A cubic unit cell contains {Z} atoms, the element has molar mass {molar_mass} g/mol, and the cell edge is {edge_pm} pm. Calculate the density in g/cm^3.",
+    "Find the density of a cubic cell with {Z} atoms of molar mass {molar_mass} g/mol and edge length {edge_pm} pm.",
+    "A cubic unit cell has {Z} atoms, edge {edge_pm} pm, and molar mass {molar_mass} g/mol. What is its density?",
+    "Calculate the density when a cubic cell has {Z} atoms of molar mass {molar_mass} g/mol and edge length {edge_pm} pm.",
+    "Given {Z} atoms per cubic unit cell, molar mass {molar_mass} g/mol, and edge {edge_pm} pm, find the density.",
+    "What density does a cubic cell have with edge {edge_pm} pm, {Z} atoms per cell, and molar mass {molar_mass} g/mol?",
+    "Determine the density of a cubic unit cell with {Z} atoms, molar mass {molar_mass} g/mol, and edge {edge_pm} pm.",
+    "For a cubic unit cell of edge {edge_pm} pm containing {Z} atoms of molar mass {molar_mass} g/mol, find the density.",
+]
+
+TEMPLATES["graham_effusion"] = [
+    "Two gases have molar masses {m1} g/mol and {m2} g/mol. Find the ratio of the effusion rate of the first gas to that of the second gas.",
+    "Find the effusion rate ratio when the molar masses are {m1} g/mol and {m2} g/mol.",
+    "Gas A has molar mass {m1} g/mol and gas B has molar mass {m2} g/mol. Calculate the ratio of their effusion rates.",
+    "Calculate the ratio of effusion rates for gases with molar masses {m1} g/mol and {m2} g/mol.",
+    "Given molar masses {m1} g/mol and {m2} g/mol, determine the effusion ratio.",
+    "What is the ratio of effusion rates between gases of molar mass {m1} g/mol and {m2} g/mol?",
+    "Determine the effusion rate ratio for two gases with molar masses {m1} g/mol and {m2} g/mol.",
+    "For gases with molar masses {m1} g/mol and {m2} g/mol, find the ratio of their effusion rates.",
+]
+
+TEMPLATES["van_der_waals"] = [
+    "A gas sample of {n} mol occupies {V} L at {T} K. Its van der Waals constants are a = {a} L^2 atm/mol^2 and b = {b} L/mol. Find the pressure in atm.",
+    "Find the pressure of {n} mol of gas in {V} L at {T} K with a = {a} L^2 atm/mol^2 and b = {b} L/mol.",
+    "Use the van der Waals equation to find the pressure for {n} mol, volume {V} L, temperature {T} K, a = {a}, and b = {b}.",
+    "Calculate the pressure when {n} mol occupies {V} L at {T} K with constants a = {a} and b = {b}.",
+    "Given {n} mol, {V} L, {T} K, a = {a} L^2 atm/mol^2, and b = {b} L/mol, determine the pressure.",
+    "What pressure does the van der Waals equation give for {n} mol in {V} L at {T} K with a = {a} and b = {b}?",
+    "Determine the pressure of {n} mol at {T} K in {V} L using a = {a} and b = {b}.",
+    "For {n} mol in {V} L at {T} K with van der Waals constants {a} and {b}, find the pressure.",
+]
+
+TEMPLATES["heating_curve_energy"] = [
+    "A {m} g sample with specific heat {c} J/(g C) is warmed by {dT} C and then changes phase with latent heat {L} J/g. Find the total energy required in J.",
+    "Find the total energy to warm {m} g of a sample with specific heat {c} by {dT} C and then change its phase with latent heat {L} J/g.",
+    "A {m} g sample is heated by {dT} C with specific heat {c} J/(g C) and melts with latent heat {L} J/g. Calculate the energy in J.",
+    "Calculate the energy needed to warm {m} g of a substance with c = {c} J/(g C) through {dT} C and change its phase with L = {L} J/g.",
+    "Given mass {m} g, specific heat {c} J/(g C), temperature change {dT} C, and latent heat {L} J/g, find the total energy.",
+    "What energy is required to warm {m} g of material with specific heat {c} by {dT} C and then apply latent heat {L} J/g?",
+    "Determine the total energy for {m} g, c = {c} J/(g C), dT = {dT} C, and L = {L} J/g.",
+    "For a {m} g sample with c = {c}, temperature change {dT} C, and latent heat {L} J/g, find the total energy in J.",
+]
+
+TEMPLATES["titration_volume"] = [
+    "A {v_acid} mL sample of acid at {c_acid} M is titrated with {c_base} M base. The reaction requires {ratio} mol of base per mol of acid. Find the volume of base needed in mL.",
+    "Find the volume of {c_base} M base needed to titrate {v_acid} mL of {c_acid} M acid when the base-to-acid mole ratio is {ratio}.",
+    "A titration uses {v_acid} mL of {c_acid} M acid and {c_base} M base with a stoichiometric ratio of {ratio} base per acid. Calculate the base volume.",
+    "Calculate the volume of {c_base} M base needed for {v_acid} mL of {c_acid} M acid if the mole ratio is {ratio}.",
+    "Given {v_acid} mL of acid at {c_acid} M, base at {c_base} M, and ratio {ratio}, find the base volume in mL.",
+    "What volume of {c_base} M base reacts with {v_acid} mL of {c_acid} M acid at a base-to-acid ratio of {ratio}?",
+    "Determine the volume of base at {c_base} M required to titrate {v_acid} mL of {c_acid} M acid with ratio {ratio}.",
+    "For {v_acid} mL of {c_acid} M acid titrated by {c_base} M base at ratio {ratio}, find the base volume.",
+]
+
+TEMPLATES["electrons_transferred"] = [
+    "In a redox reaction an element changes oxidation state from {initial_ox} to {final_ox} in a species containing {atoms} atoms of that element. How many electrons are transferred in total?",
+    "Find the number of electrons transferred when oxidation state changes from {initial_ox} to {final_ox} for {atoms} atoms.",
+    "An element goes from oxidation state {initial_ox} to {final_ox} with {atoms} atoms reacting. Calculate the total electrons transferred.",
+    "Calculate the electrons transferred when {atoms} atoms change oxidation state from {initial_ox} to {final_ox}.",
+    "Given an oxidation state change from {initial_ox} to {final_ox} for {atoms} atoms, determine the electrons transferred.",
+    "What number of electrons is transferred when {atoms} atoms change from oxidation state {initial_ox} to {final_ox}?",
+    "Determine the electrons transferred for {atoms} atoms going from oxidation state {initial_ox} to {final_ox}.",
+    "For {atoms} atoms changing from {initial_ox} to {final_ox}, find the total electrons transferred.",
+]
+
+TEMPLATES["hess_law"] = [
+    "A reaction is the sum of two steps. Step 1 has enthalpy change {dh1} kJ/mol and is multiplied by {factor1}; step 2 has enthalpy change {dh2} kJ/mol and is multiplied by {factor2}. Find the overall enthalpy change in kJ/mol.",
+    "Find the overall enthalpy change when step 1 ({dh1} kJ/mol) is multiplied by {factor1} and step 2 ({dh2} kJ/mol) is multiplied by {factor2}.",
+    "Two reaction steps have enthalpies {dh1} kJ/mol and {dh2} kJ/mol, multiplied by {factor1} and {factor2} respectively. Apply Hess's law to find the overall enthalpy.",
+    "Use Hess's law with {factor1} times {dh1} kJ/mol plus {factor2} times {dh2} kJ/mol to find the total enthalpy change.",
+    "Given step enthalpies {dh1} kJ/mol and {dh2} kJ/mol with factors {factor1} and {factor2}, determine the overall enthalpy change.",
+    "What overall enthalpy results from {factor1} times {dh1} kJ/mol and {factor2} times {dh2} kJ/mol?",
+    "Determine the overall enthalpy change for steps {dh1} kJ/mol (factor {factor1}) and {dh2} kJ/mol (factor {factor2}).",
+    "For two steps of {dh1} kJ/mol scaled by {factor1} and {dh2} kJ/mol scaled by {factor2}, find the overall enthalpy.",
+]
+
+TEMPLATES["bond_enthalpy"] = [
+    "Bond breaking in a reaction requires {bonds_broken} kJ/mol and bond formation releases {bonds_formed} kJ/mol. Find the enthalpy change in kJ/mol.",
+    "Find the enthalpy change when bonds broken total {bonds_broken} kJ/mol and bonds formed total {bonds_formed} kJ/mol.",
+    "A reaction breaks bonds requiring {bonds_broken} kJ/mol and forms bonds releasing {bonds_formed} kJ/mol. Calculate the enthalpy change.",
+    "Calculate the enthalpy change from bond energies: broken {bonds_broken} kJ/mol, formed {bonds_formed} kJ/mol.",
+    "Given broken bond energy {bonds_broken} kJ/mol and formed bond energy {bonds_formed} kJ/mol, determine the enthalpy change.",
+    "What enthalpy change results from breaking {bonds_broken} kJ/mol of bonds and forming {bonds_formed} kJ/mol?",
+    "Determine the reaction enthalpy for bonds broken {bonds_broken} kJ/mol and bonds formed {bonds_formed} kJ/mol.",
+    "For bond breaking {bonds_broken} kJ/mol and bond formation {bonds_formed} kJ/mol, find the enthalpy change.",
+]
+
+TEMPLATES["reaction_enthalpy_formation"] = [
+    "The sum of the standard enthalpies of formation of the products is {products_sum} kJ/mol and the sum for the reactants is {reactants_sum} kJ/mol. Find the reaction enthalpy in kJ/mol.",
+    "Find the reaction enthalpy when the sum of product formation enthalpies is {products_sum} kJ/mol and reactant sum is {reactants_sum} kJ/mol.",
+    "A reaction has product formation-enthalpy sum {products_sum} kJ/mol and reactant sum {reactants_sum} kJ/mol. Calculate the enthalpy change.",
+    "Calculate the reaction enthalpy from formation-enthalpy sums {products_sum} kJ/mol for products and {reactants_sum} kJ/mol for reactants.",
+    "Given product sum {products_sum} kJ/mol and reactant sum {reactants_sum} kJ/mol, determine the reaction enthalpy.",
+    "What reaction enthalpy results when product formation sums to {products_sum} kJ/mol and reactants sum to {reactants_sum} kJ/mol?",
+    "Determine the enthalpy change for product formation sum {products_sum} kJ/mol minus reactant sum {reactants_sum} kJ/mol.",
+    "For formation-enthalpy sums {products_sum} kJ/mol and {reactants_sum} kJ/mol, find the reaction enthalpy.",
+]
+
+TEMPLATES["reaction_quotient"] = [
+    "For a reaction the product concentration is {products} M and the reactant concentration is {reactants} M. The product coefficient is {coeff_p} and the reactant coefficient is {coeff_r}. Calculate the reaction quotient Q.",
+    "Find the reaction quotient when products are {products} M, reactants are {reactants} M, and the coefficients are {coeff_p} and {coeff_r}.",
+    "Calculate Q for a reaction with product concentration {products} M raised to {coeff_p} and reactant concentration {reactants} M raised to {coeff_r}.",
+    "Given product concentration {products} M, reactant concentration {reactants} M, product coefficient {coeff_p}, and reactant coefficient {coeff_r}, find Q.",
+    "What is the reaction quotient Q when [products] = {products} M with coefficient {coeff_p} and [reactants] = {reactants} M with coefficient {coeff_r}?",
+    "Determine the reaction quotient for products at {products} M (coefficient {coeff_p}) and reactants at {reactants} M (coefficient {coeff_r}).",
+    "For [products] = {products} M, [reactants] = {reactants} M, and coefficients {coeff_p} and {coeff_r}, calculate Q.",
+    "Calculate the reaction quotient from {products} M product (power {coeff_p}) and {reactants} M reactant (power {coeff_r}).",
+]
+
+TEMPLATES["kp_from_pressures"] = [
+    "A vessel starts with a reactant pressure of {initial} atm. At equilibrium the product pressure is {product} atm and the reaction makes {coefficient} mol of product per mol of reactant. Find Kp.",
+    "Find Kp when the initial reactant pressure is {initial} atm, the equilibrium product pressure is {product} atm, and the coefficient is {coefficient}.",
+    "A reaction starts at a reactant pressure of {initial} atm and reaches {product} atm of product, with {coefficient} product units per reactant unit. Calculate Kp.",
+    "Calculate Kp from initial pressure {initial} atm, equilibrium product pressure {product} atm, and stoichiometric coefficient {coefficient}.",
+    "Given initial pressure {initial} atm, product pressure {product} atm, and coefficient {coefficient}, determine Kp.",
+    "What Kp results from an initial reactant pressure {initial} atm and equilibrium product pressure {product} atm with coefficient {coefficient}?",
+    "Determine Kp for initial pressure {initial} atm, equilibrium product pressure {product} atm, and coefficient {coefficient}.",
+    "For initial pressure {initial} atm and product pressure {product} atm with coefficient {coefficient}, find Kp.",
+]
+
+TEMPLATES["weak_acid_ph"] = [
+    "A weak acid solution has concentration {c0} M and acid dissociation constant Ka = {ka}. Use the small-x approximation to find its pH.",
+    "Find the pH of a {c0} M weak acid with Ka = {ka}, using the small-x approximation.",
+    "A weak acid at {c0} M has Ka {ka}. Calculate the pH by the small-x approximation.",
+    "Calculate the pH for a weak acid solution of concentration {c0} M and Ka = {ka}.",
+    "Given a weak acid concentration {c0} M and Ka = {ka}, use the small-x approximation to determine pH.",
+    "What pH does a {c0} M weak acid with Ka = {ka} have under the small-x approximation?",
+    "Determine the pH of a weak acid solution at {c0} M with Ka {ka} using the square-root approximation.",
+    "For a weak acid of concentration {c0} M and Ka {ka}, find the pH.",
+]
+
+TEMPLATES["weak_base_ph"] = [
+    "A weak base solution has concentration {c0} M and base dissociation constant Kb = {kb}. Use the small-x approximation to find its pH.",
+    "Find the pH of a {c0} M weak base with Kb = {kb}, using the small-x approximation.",
+    "A weak base at {c0} M has Kb {kb}. Calculate the pH by the small-x approximation.",
+    "Calculate the pH for a weak base solution of concentration {c0} M and Kb = {kb}.",
+    "Given a weak base concentration {c0} M and Kb = {kb}, use the small-x approximation to determine pH.",
+    "What pH does a {c0} M weak base with Kb = {kb} have under the small-x approximation?",
+    "Determine the pH of a weak base solution at {c0} M with Kb {kb} using the square-root approximation.",
+    "For a weak base of concentration {c0} M and Kb {kb}, find the pH.",
+]
+
+TEMPLATES["pka_pkb"] = [
+    "The conjugate acid of a base has pKa = {pka}. Find the pKb of the base at 25 C.",
+    "Find pKb when the conjugate acid has pKa = {pka}.",
+    "A conjugate acid has pKa {pka}. Calculate the corresponding pKb.",
+    "Calculate pKb from pKa = {pka} at 25 C.",
+    "Given pKa = {pka}, determine pKb.",
+    "What pKb corresponds to a conjugate acid with pKa {pka}?",
+    "Determine the base's pKb if its conjugate acid has pKa {pka}.",
+    "For a conjugate acid with pKa {pka}, find the base's pKb.",
+]
+
+TEMPLATES["entropy_reaction"] = [
+    "The sum of the standard molar entropies of the products is {products_sum} J/(mol K) and the sum for the reactants is {reactants_sum} J/(mol K). Find the standard entropy change of the reaction.",
+    "Find the entropy change when product entropy sums to {products_sum} J/(mol K) and reactant entropy sums to {reactants_sum} J/(mol K).",
+    "A reaction has total product entropy {products_sum} J/(mol K) and total reactant entropy {reactants_sum} J/(mol K). Calculate the standard entropy change.",
+    "Calculate the entropy change from products_sum {products_sum} J/(mol K) and reactants_sum {reactants_sum} J/(mol K).",
+    "Given product entropy sum {products_sum} J/(mol K) and reactant sum {reactants_sum} J/(mol K), determine the reaction entropy.",
+    "What entropy change results from product entropies summing to {products_sum} J/(mol K) and reactants to {reactants_sum} J/(mol K)?",
+    "Determine the standard entropy change for product sum {products_sum} J/(mol K) and reactant sum {reactants_sum} J/(mol K).",
+    "For product entropy sum {products_sum} J/(mol K) and reactant sum {reactants_sum} J/(mol K), find the entropy change.",
+]
+
+TEMPLATES["gibbs_from_k"] = [
+    "An equilibrium has equilibrium constant {K} at {T} K. Find the standard Gibbs free energy change in kJ/mol.",
+    "Find the standard Gibbs free energy change when K = {K} at {T} K.",
+    "At {T} K an equilibrium constant is {K}. Calculate the standard Gibbs free energy change.",
+    "Calculate the standard Gibbs free energy change from K = {K} and T = {T} K.",
+    "Given equilibrium constant {K} at temperature {T} K, determine the standard Gibbs free energy change in kJ/mol.",
+    "What standard Gibbs free energy change corresponds to K = {K} at {T} K?",
+    "Determine the standard Gibbs free energy change for equilibrium constant {K} at {T} K.",
+    "For K = {K} at {T} K, find the standard Gibbs free energy change.",
+]
+
+TEMPLATES["k_from_gibbs"] = [
+    "A reaction has standard Gibbs free energy change {dg} kJ/mol at {T} K. Find its equilibrium constant.",
+    "Find the equilibrium constant when the standard Gibbs free energy change is {dg} kJ/mol at {T} K.",
+    "A reaction with dG = {dg} kJ/mol occurs at {T} K. Calculate its equilibrium constant.",
+    "Calculate the equilibrium constant from a standard Gibbs free energy change of {dg} kJ/mol at {T} K.",
+    "Given standard Gibbs free energy change {dg} kJ/mol and temperature {T} K, determine the equilibrium constant.",
+    "What equilibrium constant corresponds to dG = {dg} kJ/mol at {T} K?",
+    "Determine the equilibrium constant for a reaction with standard Gibbs free energy change {dg} kJ/mol at {T} K.",
+    "For a standard Gibbs free energy change of {dg} kJ/mol at {T} K, find the equilibrium constant.",
+]
+
+TEMPLATES["nernst"] = [
+    "A cell has standard potential {e0} V, transfers {n} electrons, and has reaction quotient Q = {Q}. Find the cell potential at 298 K.",
+    "Find the cell potential when E0 = {e0} V, n = {n}, and Q = {Q}.",
+    "A voltaic cell has E0 = {e0} V, {n} electrons transferred, and Q = {Q}. Calculate the nonstandard cell potential.",
+    "Calculate the cell potential using the Nernst equation with E0 = {e0} V, n = {n}, and Q = {Q}.",
+    "Given E0 = {e0} V, n = {n}, and Q = {Q}, determine the cell potential at 298 K.",
+    "What cell potential does the Nernst equation give for E0 = {e0} V, n = {n}, and Q = {Q}?",
+    "Determine the cell potential for standard potential {e0} V, {n} electrons, and Q = {Q}.",
+    "For E0 = {e0} V, n = {n}, and Q = {Q}, find the cell potential at 298 K.",
+]
+
+TEMPLATES["gibbs_cell"] = [
+    "A voltaic cell transfers {n} electrons and has cell potential {E} V. Find the standard Gibbs free energy change in kJ/mol.",
+    "Find the standard Gibbs free energy change for a cell with {n} electrons and E = {E} V.",
+    "A cell has n = {n} and cell potential {E} V. Calculate the standard Gibbs free energy change.",
+    "Calculate the standard Gibbs free energy change using {n} electrons and cell potential {E} V.",
+    "Given {n} electrons transferred and cell potential {E} V, determine the standard Gibbs free energy change.",
+    "What standard Gibbs free energy change results from {n} electrons and a cell potential of {E} V?",
+    "Determine the standard Gibbs free energy change for {n} electrons and E = {E} V.",
+    "For a cell transferring {n} electrons with potential {E} V, find the standard Gibbs free energy change.",
+]
+
+TEMPLATES["electrolysis_time"] = [
+    "Electrolysis deposits {mass} g of a metal with molar mass {molar_mass} g/mol and {electrons} electrons per ion at a current of {current} A. How many seconds does this take?",
+    "Find the time in seconds to deposit {mass} g of a metal of molar mass {molar_mass} g/mol with {electrons} electrons per ion at {current} A.",
+    "A current of {current} A deposits {mass} g of a metal with molar mass {molar_mass} g/mol and {electrons} electrons per ion. Calculate the time.",
+    "Calculate the electrolysis time for {mass} g, molar mass {molar_mass} g/mol, {electrons} electrons per ion, and current {current} A.",
+    "Given mass {mass} g, molar mass {molar_mass} g/mol, {electrons} electrons per ion, and current {current} A, determine the time.",
+    "What time is needed at {current} A to deposit {mass} g of a metal with molar mass {molar_mass} g/mol and {electrons} electrons per ion?",
+    "Determine the seconds required for {current} A to deposit {mass} g of metal with {electrons} electrons per ion and molar mass {molar_mass} g/mol.",
+    "For {mass} g, {molar_mass} g/mol, {electrons} electrons per ion, and {current} A, find the electrolysis time.",
+]

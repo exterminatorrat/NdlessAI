@@ -5,15 +5,23 @@ A structure is a (given clause, ask clause, framing) triple, so the count is
 the number of distinct sentence shapes a relation admits, not the number of
 rows drawn from them.
 
-74 relations, 15270 structures, 3004 rows (2857 eval), 768 structures refused as unresolvable.
+124 relations, 21744 structures, 4336 rows (4074 eval), 1206 structures refused as unresolvable.
 
 | relation | slots | same-dimension pairs | structures | refused | rows | eval rows |
 | --- | --- | --- | --- | --- | --- | --- |
 | `arith_seq` | 3 | a1/d/n | 84 | 12 | 13 | 13 |
+| `arrhenius_ea` | 4 | k1/k2; T1/T2 | 162 | 18 | 26 | 26 |
+| `arrhenius_fraction` | 2 | - | 108 | 0 | 24 | 22 |
+| `arrhenius_k` | 3 | - | 162 | 0 | 31 | 31 |
+| `arrhenius_k2` | 4 | T1/T2 | 162 | 18 | 27 | 27 |
 | `atoms_from_mass` | 2 | - | 144 | 0 | 32 | 32 |
+| `avg_atomic_mass` | 4 | mass1/mass2; abundance1/abundance2 | 144 | 18 | 24 | 24 |
 | `avg_rate` | 2 | - | 324 | 0 | 62 | 62 |
+| `avg_rate_coeff` | 3 | - | 144 | 0 | 26 | 26 |
 | `beat_freq` | 2 | f1/f2 | 162 | 18 | 29 | 29 |
 | `beer_lambert` | 3 | - | 162 | 0 | 33 | 33 |
+| `bond_enthalpy` | 2 | bonds_broken/bonds_formed | 144 | 18 | 24 | 23 |
+| `bond_order` | 2 | antibonding/bonding | 84 | 12 | 24 | 18 |
 | `boyles` | 3 | V1/V2 | 360 | 36 | 69 | 69 |
 | `buffer_ph` | 3 | acid/base | 108 | 12 | 24 | 13 |
 | `calorimetry_c` | 3 | - | 324 | 0 | 57 | 57 |
@@ -31,24 +39,42 @@ rows drawn from them.
 | `dilution_v1` | 3 | m1/m2 | 324 | 36 | 56 | 56 |
 | `doppler_freq` | 3 | v/vs | 288 | 36 | 47 | 47 |
 | `double_slit_fringe` | 4 | L/d | 288 | 0 | 48 | 48 |
+| `ea_from_slope` | 1 | - | 162 | 0 | 27 | 27 |
+| `effective_nuclear_charge` | 2 | Z/shielding | 84 | 12 | 24 | 15 |
+| `electrolysis_time` | 4 | - | 144 | 0 | 26 | 26 |
+| `electrons_transferred` | 3 | atoms/final_ox/initial_ox | 84 | 12 | 24 | 9 |
+| `elementary_rate` | 3 | - | 144 | 0 | 31 | 31 |
 | `entropy_change` | 2 | - | 540 | 0 | 99 | 99 |
+| `entropy_reaction` | 2 | products_sum/reactants_sum | 144 | 18 | 28 | 28 |
 | `excess_concentration` | 4 | c1/c2; v1/v2 | 144 | 18 | 24 | 24 |
 | `excess_moles` | 4 | c1/c2; v1/v2 | 144 | 18 | 26 | 26 |
 | `fahrenheit_to_celsius` | 1 | - | 162 | 0 | 25 | 25 |
 | `faraday_deposit` | 3 | - | 126 | 0 | 26 | 26 |
 | `first_law` | 2 | q/w | 162 | 18 | 29 | 29 |
+| `first_order_conc` | 3 | - | 144 | 0 | 28 | 28 |
+| `first_order_half` | 1 | - | 126 | 0 | 24 | 18 |
+| `first_order_k` | 3 | c0/ct | 144 | 18 | 28 | 28 |
+| `first_order_time` | 3 | c0/ct | 144 | 18 | 24 | 23 |
+| `formal_charge` | 3 | bonds/nonbonding/valence | 84 | 12 | 24 | 18 |
 | `gas_heat_cp` | 3 | - | 324 | 0 | 67 | 67 |
 | `gas_mixture_pressure` | 3 | V_f/V_i | 540 | 54 | 96 | 96 |
 | `gas_p` | 3 | - | 180 | 0 | 40 | 40 |
 | `geom_seq` | 3 | a1/n | 84 | 12 | 22 | 11 |
 | `gibbs` | 3 | - | 162 | 0 | 32 | 32 |
+| `gibbs_cell` | 2 | - | 144 | 0 | 32 | 32 |
+| `gibbs_from_k` | 2 | - | 162 | 0 | 26 | 26 |
+| `graham_effusion` | 2 | m1/m2 | 84 | 12 | 24 | 15 |
 | `h_from_ph` | 1 | - | 162 | 0 | 31 | 31 |
 | `heat_reaction` | 2 | - | 288 | 0 | 61 | 61 |
+| `heating_curve_energy` | 4 | - | 162 | 0 | 37 | 37 |
+| `hess_law` | 4 | dh1/dh2; factor1/factor2 | 144 | 18 | 24 | 23 |
 | `hydrate_water` | 4 | mass_anhydrous/mass_hydrate; mm_anhydrous/mm_water | 96 | 12 | 24 | 22 |
 | `ion_from_ksp` | 3 | - | 144 | 0 | 28 | 28 |
 | `ions_from_mixture` | 4 | n1/n2; ions1/ions2 | 126 | 18 | 24 | 20 |
+| `k_from_gibbs` | 2 | - | 108 | 0 | 24 | 21 |
 | `kc_from_conc` | 3 | product/reactant | 108 | 12 | 24 | 23 |
 | `kc_from_ice` | 3 | initial/product | 96 | 12 | 24 | 19 |
+| `kp_from_pressures` | 3 | initial/product | 108 | 12 | 21 | 21 |
 | `ksp_from_solubility` | 3 | anion_count/cation_count | 108 | 12 | 24 | 20 |
 | `latent_heat` | 2 | - | 288 | 0 | 61 | 61 |
 | `limiting_moles` | 4 | mass_a/mass_b; mm_a/mm_b | 144 | 18 | 30 | 30 |
@@ -63,6 +89,10 @@ rows drawn from them.
 | `mole_fraction` | 2 | na/nb | 96 | 12 | 24 | 19 |
 | `moles` | 2 | - | 144 | 0 | 29 | 29 |
 | `moles_from_molarity` | 2 | - | 144 | 0 | 31 | 31 |
+| `nernst` | 3 | - | 144 | 0 | 36 | 36 |
+| `order_from_factor` | 2 | f_conc/f_rate | 84 | 12 | 24 | 10 |
+| `order_from_half_life` | 4 | c1/c2; t1/t2 | 96 | 12 | 24 | 19 |
+| `order_from_rates` | 4 | c1/c2; r1/r2 | 96 | 12 | 24 | 16 |
 | `partial_pressure` | 3 | n_i/n_total | 360 | 36 | 70 | 70 |
 | `percent_change` | 2 | new/original | 126 | 18 | 23 | 17 |
 | `percent_dissociation` | 2 | - | 324 | 0 | 63 | 63 |
@@ -71,18 +101,38 @@ rows drawn from them.
 | `ph` | 1 | - | 240 | 0 | 49 | 49 |
 | `ph_from_poh` | 1 | - | 108 | 0 | 24 | 18 |
 | `ph_of_water` | 1 | - | 84 | 0 | 24 | 12 |
+| `pka_pkb` | 1 | - | 84 | 0 | 24 | 17 |
 | `poh` | 1 | - | 240 | 0 | 57 | 57 |
+| `profile_enthalpy` | 2 | ea_fwd/ea_rev | 144 | 18 | 28 | 28 |
 | `radiation_power` | 2 | - | 360 | 0 | 74 | 74 |
+| `rate_constant` | 5 | cA/cB; oA/oB | 96 | 12 | 24 | 22 |
 | `rate_factor` | 4 | f1/f2; o1/o2 | 192 | 24 | 31 | 31 |
+| `rate_law_rate` | 5 | cA/cB; oA/oB | 144 | 18 | 30 | 30 |
+| `reaction_enthalpy_formation` | 2 | products_sum/reactants_sum | 144 | 18 | 34 | 34 |
+| `reaction_quotient` | 4 | products/reactants; coeff_p/coeff_r | 96 | 12 | 24 | 14 |
+| `second_order_conc` | 3 | - | 144 | 0 | 26 | 26 |
+| `second_order_half` | 2 | - | 144 | 0 | 28 | 28 |
+| `second_order_k` | 3 | c0/ct | 144 | 18 | 30 | 30 |
+| `second_order_time` | 3 | c0/ct | 144 | 18 | 27 | 27 |
 | `sin_eval` | 1 | - | 84 | 0 | 24 | 20 |
 | `specific_heat` | 3 | - | 324 | 0 | 66 | 66 |
 | `standing_wave_freq` | 3 | - | 144 | 0 | 30 | 30 |
 | `stoich_mass` | 4 | mm_given/mm_product | 144 | 18 | 24 | 22 |
+| `stoich_rate` | 3 | coeff_given/coeff_target | 126 | 18 | 28 | 28 |
 | `stoich_volume_gas` | 2 | - | 144 | 0 | 37 | 37 |
 | `stoichiometry` | 2 | - | 126 | 0 | 24 | 22 |
+| `titration_volume` | 4 | c_acid/c_base | 144 | 18 | 24 | 23 |
+| `unit_cell_density` | 3 | - | 144 | 0 | 24 | 23 |
+| `van_der_waals` | 5 | V/b | 162 | 0 | 27 | 27 |
 | `vsepr_bond_angle` | 2 | electron_domains/lone_pairs | 126 | 18 | 28 | 28 |
 | `wave_speed` | 2 | - | 324 | 0 | 68 | 68 |
 | `wavelength_from_frequency` | 1 | - | 324 | 0 | 64 | 64 |
+| `weak_acid_ph` | 2 | - | 96 | 0 | 24 | 18 |
+| `weak_base_ph` | 2 | - | 96 | 0 | 24 | 22 |
+| `zero_order_conc` | 3 | - | 144 | 0 | 29 | 29 |
+| `zero_order_half` | 2 | - | 144 | 0 | 29 | 29 |
+| `zero_order_k` | 3 | c0/ct | 144 | 18 | 34 | 34 |
+| `zero_order_time` | 3 | c0/ct | 144 | 18 | 24 | 24 |
 
 ## Contrast pairs
 
@@ -187,7 +237,7 @@ repository from its own contract.
 | `standing_wave_freq` | applied context (device and bench narration), worked-example prose | `physics-pool` |
 | `wave_speed` | applied context (device and bench narration), worked-example prose | `physics-pool` |
 | `wavelength_from_frequency` | applied context (instrument dial and spectrum reading), worked-example prose | `physics-pool` |
-| the other 57 relations | labelled givens, imperative ask | `in-repo` |
+| the other 107 relations | labelled givens, imperative ask | `in-repo` |
 
 Sources, by key:
 
@@ -203,7 +253,12 @@ not name roles. That is a property of the relation's slots rather than of the
 wording, so the fraction is reported here and not in a pull request body.
 
 - `arith_seq` — 12 of 84 structures (14%): two slots share a dimension and the same unit: a1, d, n
+- `arrhenius_ea` — 18 of 162 structures (11%): two slots share a dimension and the same unit: k1, k2
+- `arrhenius_k2` — 18 of 162 structures (11%): two slots share a dimension and the same unit: T1, T2
+- `avg_atomic_mass` — 18 of 144 structures (12%): two slots share a dimension and the same unit: mass1, mass2
 - `beat_freq` — 18 of 162 structures (11%): two slots share a dimension and the same unit: f1, f2
+- `bond_enthalpy` — 18 of 144 structures (12%): two slots share a dimension and the same unit: bonds_broken, bonds_formed
+- `bond_order` — 12 of 84 structures (14%): two slots share a dimension and the same unit: antibonding, bonding
 - `boyles` — 36 of 360 structures (10%): two slots share a dimension and the same unit: V1, V2
 - `buffer_ph` — 12 of 108 structures (11%): two slots share a dimension and the same unit: acid, base
 - `carnot` — 12 of 108 structures (11%): two slots share a dimension and the same unit: t_cold, t_hot
@@ -214,15 +269,24 @@ wording, so the fraction is reported here and not in a pull request body.
 - `dilution` — 54 of 486 structures (11%): two slots share a dimension and the same unit: v1, v2
 - `dilution_v1` — 36 of 324 structures (11%): two slots share a dimension and the same unit: m1, m2
 - `doppler_freq` — 36 of 288 structures (12%): two slots share a dimension and the same unit: v, vs
+- `effective_nuclear_charge` — 12 of 84 structures (14%): two slots share a dimension and the same unit: Z, shielding
+- `electrons_transferred` — 12 of 84 structures (14%): two slots share a dimension and the same unit: atoms, final_ox, initial_ox
+- `entropy_reaction` — 18 of 144 structures (12%): two slots share a dimension and the same unit: products_sum, reactants_sum
 - `excess_concentration` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c1, c2
 - `excess_moles` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c1, c2
 - `first_law` — 18 of 162 structures (11%): two slots share a dimension and the same unit: q, w
+- `first_order_k` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c0, ct
+- `first_order_time` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c0, ct
+- `formal_charge` — 12 of 84 structures (14%): two slots share a dimension and the same unit: bonds, nonbonding, valence
 - `gas_mixture_pressure` — 54 of 540 structures (10%): two slots share a dimension and the same unit: V_f, V_i
 - `geom_seq` — 12 of 84 structures (14%): two slots share a dimension and the same unit: a1, n
+- `graham_effusion` — 12 of 84 structures (14%): two slots share a dimension and the same unit: m1, m2
+- `hess_law` — 18 of 144 structures (12%): two slots share a dimension and the same unit: dh1, dh2
 - `hydrate_water` — 12 of 96 structures (12%): two slots share a dimension and the same unit: mass_anhydrous, mass_hydrate
 - `ions_from_mixture` — 18 of 126 structures (14%): two slots share a dimension and the same unit: n1, n2
 - `kc_from_conc` — 12 of 108 structures (11%): two slots share a dimension and the same unit: product, reactant
 - `kc_from_ice` — 12 of 96 structures (12%): two slots share a dimension and the same unit: initial, product
+- `kp_from_pressures` — 12 of 108 structures (11%): two slots share a dimension and the same unit: initial, product
 - `ksp_from_solubility` — 12 of 108 structures (11%): two slots share a dimension and the same unit: anion_count, cation_count
 - `limiting_moles` — 18 of 144 structures (12%): two slots share a dimension and the same unit: mass_a, mass_b
 - `mass_percent` — 18 of 144 structures (12%): two slots share a dimension and the same unit: solute, solution
@@ -230,10 +294,24 @@ wording, so the fraction is reported here and not in a pull request body.
 - `mixing_concentration` — 36 of 324 structures (11%): two slots share a dimension and the same unit: c1, c2
 - `mixture_final_temperature` — 36 of 360 structures (10%): two slots share a dimension and the same unit: m1, m2
 - `mole_fraction` — 12 of 96 structures (12%): two slots share a dimension and the same unit: na, nb
+- `order_from_factor` — 12 of 84 structures (14%): two slots share a dimension and the same unit: f_conc, f_rate
+- `order_from_half_life` — 12 of 96 structures (12%): two slots share a dimension and the same unit: c1, c2
+- `order_from_rates` — 12 of 96 structures (12%): two slots share a dimension and the same unit: c1, c2
 - `partial_pressure` — 36 of 360 structures (10%): two slots share a dimension and the same unit: n_i, n_total
 - `percent_change` — 18 of 126 structures (14%): two slots share a dimension and the same unit: new, original
 - `percent_error` — 18 of 126 structures (14%): two slots share a dimension and the same unit: accepted, measured
 - `percent_yield` — 18 of 144 structures (12%): two slots share a dimension and the same unit: actual, theoretical
+- `profile_enthalpy` — 18 of 144 structures (12%): two slots share a dimension and the same unit: ea_fwd, ea_rev
+- `rate_constant` — 12 of 96 structures (12%): two slots share a dimension and the same unit: cA, cB
 - `rate_factor` — 24 of 192 structures (12%): two slots share a dimension and the same unit: f1, f2
+- `rate_law_rate` — 18 of 144 structures (12%): two slots share a dimension and the same unit: cA, cB
+- `reaction_enthalpy_formation` — 18 of 144 structures (12%): two slots share a dimension and the same unit: products_sum, reactants_sum
+- `reaction_quotient` — 12 of 96 structures (12%): two slots share a dimension and the same unit: products, reactants
+- `second_order_k` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c0, ct
+- `second_order_time` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c0, ct
 - `stoich_mass` — 18 of 144 structures (12%): two slots share a dimension and the same unit: mm_given, mm_product
+- `stoich_rate` — 18 of 126 structures (14%): two slots share a dimension and the same unit: coeff_given, coeff_target
+- `titration_volume` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c_acid, c_base
 - `vsepr_bond_angle` — 18 of 126 structures (14%): two slots share a dimension and the same unit: electron_domains, lone_pairs
+- `zero_order_k` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c0, ct
+- `zero_order_time` — 18 of 144 structures (12%): two slots share a dimension and the same unit: c0, ct

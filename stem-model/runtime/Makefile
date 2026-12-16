@@ -33,7 +33,7 @@ all: infer_host main_device test_solvers test_parity test_bpe test_fixed \
      test_guard test_graph test_typed test_callmask test_expr test_equation \
      test_matrix test_steps test_symbolic test_series test_ode test_alt \
      test_screen test_ui test_diagram test_shorthand test_plan test_repair \
-     test_formula test_quantity bench_kernel
+     test_formula test_quantity test_kinetics test_apchem bench_kernel
 
 infer_host: main_host.c infer.c $(HEADERS)
 	$(CC) $(CFLAGS) -o $@ main_host.c infer.c $(LDLIBS)
@@ -43,6 +43,12 @@ main_device: main_device.c $(PIPELINE) $(HEADERS)
 
 test_solvers: test_solvers.c $(SOLVERS) $(HEADERS)
 	$(CC) $(CFLAGS) -I. -o $@ test_solvers.c $(SOLVERS) $(LDLIBS)
+
+test_kinetics: test_kinetics.c $(SOLVERS) $(HEADERS)
+	$(CC) $(CFLAGS) -I. -o $@ test_kinetics.c $(SOLVERS) $(LDLIBS)
+
+test_apchem: test_apchem.c $(SOLVERS) $(HEADERS)
+	$(CC) $(CFLAGS) -I. -o $@ test_apchem.c $(SOLVERS) $(LDLIBS)
 
 test_steps: test_steps.c steps.c $(SOLVERS) $(HEADERS)
 	$(CC) $(CFLAGS) -I. -o $@ test_steps.c steps.c $(SOLVERS) $(LDLIBS)
@@ -151,6 +157,6 @@ clean:
 	rm -f infer_host main_device test_solvers test_parity test_bpe test_fixed \
 	      test_guard test_graph test_typed test_callmask test_expr \
 	      test_equation test_alt test_screen test_ui test_diagram test_shorthand \
-      test_plan test_repair test_formula test_quantity bench_kernel
+	      test_plan test_repair test_formula test_quantity test_kinetics test_apchem bench_kernel
 
 .PHONY: all clean check

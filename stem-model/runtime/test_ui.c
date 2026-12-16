@@ -1330,7 +1330,7 @@ static void test_find(void)
 	for (int i = 0; i < 5; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	ui_key(&u, UI_KEY_ACCEPT);
-	for (int i = 0; i < 200; i++)
+	for (int i = 0; i < REL_NUM_RELATIONS; i++)
 		ui_key(&u, UI_KEY_DOWN);
 	check(u.tmpl_sel == REL_NUM_RELATIONS - 1, "down stops at the last relation");
 	check(u.tmpl_top == REL_NUM_RELATIONS - UI_PANE_ROWS,
@@ -1338,7 +1338,7 @@ static void test_find(void)
 	render();
 	check(ink_of(SCREEN_W - 5, UI_PANE_Y, 2, PANE_H, SCREEN_ACCENT) > 0,
 	      "the finder shows where the window sits");
-	for (int i = 0; i < 200; i++)
+	for (int i = 0; i < REL_NUM_RELATIONS; i++)
 		ui_key(&u, UI_KEY_UP);
 	check(u.tmpl_sel == 0 && u.tmpl_top == 0, "up stops at the first relation");
 

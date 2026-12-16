@@ -115,6 +115,39 @@ also fail, and it would fail in a way worth recording: a corpus that teaches cha
 format while the decoder still cannot name a relation the checkpoint was not
 trained on.
 
+### Measured, 2026-12-15 — seed 1
+
+One seed, not two, on a tree that merged the 228-relation catalogue (#193) with
+a 10% chain share (#195): 20,000 of 270,000 training rows are the 600 two-call
+rows repeated, and 12,000 steps at the 384-token window ran in 50,559 s (14.0 h)
+on the 2-vCPU sandbox, val loss 0.0001. Weights came from that checkpoint; the
+tokenizer is the 640-entry, 228-relation one (`bpe.h` sha `e8cbbdc8a6dd42a5`).
+
+The decode mask had a blocker worth recording: `pipeline_init` never set
+`allow_chain`, so the mask ran in single-call mode and the model wrote the
+separator and stopped (`CALL h_from_ph 5 ;` then nothing). Fixed in #196; every
+number below is with chains enabled.
+
+| Set | Rows | Emitted a chain | Exact call |
+| --- | --- | --- | --- |
+| `chain_cases.jsonl` rows the model never trained on | 40 | 100% | **97.5%** (39/40) |
+| `chain_cases.jsonl` rows it trained on | 12 | 100% | 100% (memorised) |
+| `paraphrase_chem-kinetics.jsonl`, Unit 5 eval | 28 | 0% | **92.9%** (26/28) |
+| `paraphrase_chem-apunits.jsonl`, cross-unit eval | 24 | 0% | **100%** (24/24) |
+| `data/held_out.jsonl`, first 200 single-call rows | 200 | 0% | **91.5%** (183/200) |
+
+The first row is the result the step asked for: the format generalises to chain
+rows the checkpoint never saw. The two AP Chemistry sets show that a
+chain-capable model still answers one-call kinetics and cross-unit questions
+without sprouting a second call. The last row is the regression control and it
+is not a gate result: 200 rows, not the 2,000-row gate, and there is no paired
+control at the same tree without the chain share, so the 91.5% cannot be
+attributed to the chain share either way.
+
+Not measured: the 2,150-row calibrated hand-written split, the course floors,
+a second seed, the 2,000-row generated gate, and anything on a physical
+calculator. No accuracy claim in this section goes beyond the sets it names.
+
 ### 2. Close the shapes that stop the rest of the two-step set
 
 Most of the 23 are already expressible. Ten chains are arithmetically exact and

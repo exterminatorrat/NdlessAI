@@ -28,7 +28,7 @@ make test
 
 | Target | Effect |
 | --- | --- |
-| `make data` | Writes `data/train.jsonl`, `data/val.jsonl`, `data/held_out.jsonl`, `data/tokenizer.json`, and `data/meta.json`. Defaults: 200,000 train rows, 4,000 validation rows, 2,000 held-out-wording rows, 50% distractors. |
+| `make data` | Writes `data/train.jsonl`, `data/val.jsonl`, `data/held_out.jsonl`, `data/tokenizer.json`, and `data/meta.json`. Defaults: 200,000 generated train rows plus 50,000 paraphrases and 20,000 chains (270,000 total), 4,000 validation rows, 2,000 held-out-wording rows, 50% distractors, and a 640-entry vocabulary. |
 | `make train` | Trains the default `d=256`, 6-layer model and writes `model.pt`. |
 | `make export` | Quantizes `model.pt` into `weights.bin`, writes `ref.npy`, and regenerates the BPE tables in `runtime/bpe.h`. |
 | `make host` | Builds `runtime/infer_host`, `runtime/main_device`, and the C test binaries. |

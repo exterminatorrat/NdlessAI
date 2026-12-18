@@ -152,6 +152,15 @@ def injected_rows(rows, target):
     return picked
 
 
+def mix_rows(rows, train, paraphrase_share, chain_share):
+    """Paraphrases and chains fill their own shares of the training set."""
+    chains = [row for row in rows if row.get("relation") == "chain"]
+    paraphrases = [row for row in rows if row.get("relation") != "chain"]
+    mixed = injected_rows(paraphrases, int(train * paraphrase_share))
+    mixed += injected_rows(chains, int(train * chain_share))
+    return mixed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data")
@@ -174,6 +183,9 @@ def main():
     ap.add_argument("--paraphrase-share", type=float, default=0.25,
                     help="fraction of the training set made of hand-written "
                          "paraphrases, by repeating the training split")
+    ap.add_argument("--chain-share", type=float, default=0.0,
+                    help="fraction of the generated row count injected as "
+                         "chain rows, by repeating the chain fixture")
     ap.add_argument("--max-train-phrasings", type=int, default=0,
                     help="cap phrasings per relation; for A/B tests only")
     args = ap.parse_args()
@@ -191,12 +203,15 @@ def main():
         if chains:
             print(f"hand-written rows: {len(extra)} over {len(extra) - chains} "
                   f"phrasings plus {chains} chain rows", flush=True)
-        target = int(args.train * args.paraphrase_share)
-        injected = injected_rows(extra, target)
+        injected = mix_rows(extra, args.train, args.paraphrase_share,
+                            args.chain_share)
         if injected:
+            injected_chains = sum(1 for r in injected
+                                  if r.get("relation") == "chain")
+            injected_paraphrases = len(injected) - injected_chains
             print(f"adding {len(injected)} hand-written rows "
-                  f"({len(injected) / len(extra):.2f} passes over "
-                  f"{len(extra)} phrasings, "
+                  f"({injected_paraphrases} paraphrases + "
+                  f"{injected_chains} chains, "
                   f"{100.0 * len(injected) / (len(train_rows) + len(injected)):.0f}%"
                   f" of train)",
                   flush=True)
@@ -247,6 +262,8 @@ def main():
         "seed": args.seed,
         "distractor_rate": args.distractors,
         "tokenizer_rows": len(sample),
+        "chain_rows": sum(1 for r in train_rows if r.get("relation") == "chain"),
+        "chain_share": args.chain_share,
         "held_out": len(held_rows),
         "wording_eval": len(wording_rows),
         "train_phrasings": {n: len(train_indices(n)) for n in names},

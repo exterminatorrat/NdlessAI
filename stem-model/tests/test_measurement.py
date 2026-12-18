@@ -40,6 +40,16 @@ def test_a_zero_share_injects_nothing():
     assert make_dataset.injected_rows(_rows(3), 0) == []
 
 
+def test_chains_fill_their_own_share_not_the_paraphrase_share():
+    rows = ([{"relation": "chain", "id": i} for i in range(3)] +
+            [{"relation": "ph", "id": i} for i in range(5)])
+    picked = make_dataset.mix_rows(rows, 100, 0.25, 0.10)
+    chains = [r for r in picked if r["relation"] == "chain"]
+    paraphrases = [r for r in picked if r["relation"] != "chain"]
+    assert len(chains) == 10
+    assert len(paraphrases) == 25
+
+
 def test_the_course_floors_score_the_set_they_were_recorded_on():
     args = argparse.Namespace(source="paraphrase", split="eval", corpus=None,
                               allow_drift=False)

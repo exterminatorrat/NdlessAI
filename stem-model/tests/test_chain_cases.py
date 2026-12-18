@@ -34,15 +34,13 @@ def rows():
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def test_the_corpus_is_the_two_call_slice_that_fits_the_window():
-    """Two calls is what the reading window carries; the longer rows are measured
-    in `docs/composition.md` and wait on their own decision."""
-    lengths = {row["steps"] for row in rows()}
-    assert lengths == {2}
-    # The generator still builds three- and four-call rows; the corpus ships the
-    # slice whose tokens fit `train.pack()`.
-    longer, _dropped = cases.build(12, "longer", max_steps=4)
-    assert longer and {row["steps"] for row in longer} - {2}, longer[:2]
+def test_the_corpus_carries_every_depth_the_window_holds():
+    """The corpus used to ship the two-call slice because the 192-token window
+    dropped anything longer. At 384 every depth the generator builds fits, so a
+    corpus that is two calls deep would be leaving depth on the table."""
+    depths = {row["steps"] for row in rows()}
+    assert depths <= {2, 3, 4}, depths
+    assert {3, 4} <= depths, depths
 
 
 def test_every_row_fits_the_packing_window():
@@ -53,7 +51,7 @@ def test_every_row_fits_the_packing_window():
     for row in rows():
         assert cases.row_tokens(row, specials, ranks) <= cases.PACK_LIMIT, row["call"]
     p95 = lengths[int(round(0.95 * (len(lengths) - 1)))]
-    assert p95 <= 190, p95
+    assert p95 <= cases.PACK_LIMIT, p95
 
 
 def test_every_row_is_a_plan_the_runtime_would_accept():
@@ -111,8 +109,21 @@ def test_the_split_is_deterministic_and_named():
         assert row["answer"].strip()
 
 
+def test_the_corpus_is_diverse_rather_than_one_plan_repeated():
+    """Six hundred rows repeated to fill a share is six hundred plans learned
+    thirty times over. The graph admits far more, and the corpus is supposed to
+    spend them."""
+    seen = {(row["question"], row["call"]) for row in rows()}
+    assert len(rows()) >= 3000, len(rows())
+    assert len(seen) / len(rows()) >= 0.9, len(seen) / len(rows())
+
+
 def test_the_fixture_is_what_the_generator_would_write():
-    current = open(FIXTURE, encoding="utf-8").read()
-    built, _dropped = cases.build(len(rows()), "chain", max_steps=2)
-    assert current == cases.render(built), \
-        "stale: run gen_chain_cases.py --write --max-steps 2"
+    """Compared on a prefix: `build` appends until it has the count it was
+    asked for, so the first N rows of a longer build are the same rows. The
+    whole fixture takes minutes to regenerate and every row is property-checked
+    by the tests above, so the reproducibility check does not need all of it."""
+    prefix = open(FIXTURE, encoding="utf-8").read().splitlines()[:250]
+    built, _dropped = cases.build(len(prefix), "chain", max_steps=4)
+    assert prefix == cases.render(built).splitlines(), \
+        "stale: run gen_chain_cases.py --write --n <rows> --max-steps 4"

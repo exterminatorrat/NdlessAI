@@ -96,14 +96,14 @@ likely it is to work. None of them is a promise that the number goes up.
 ### 1. Teach the model to write a chain
 
 One training run with the chain share of the corpus raised and nothing else
-changed. The chain target already exists and is already in the shipped corpus —
-600 two-call rows from `gen_chain_cases.py`, each exact-checked against `plan.c`'s
-own arithmetic, all 600 inside the training window — and the decoder can carry a
-chain once it has one. What the 600 rows did not do is teach the format: inside
-250,000 training rows they are 0.24% of what the model sees, and the shipped pair
-still emits a single call on every real row measured — fourteen outputs, seven
-rows on each of two seeds, none of them a chain. The step is to raise that share,
-not to add rows.
+changed. The chain target already exists in the corpus, each row exact-checked
+against `plan.c`'s own arithmetic, and the decoder can carry a chain once it has
+one. What the original 600 rows did not do is teach the format: inside 250,000
+training rows they were 0.24% of what the model sees, and the shipped pair still
+emitted a single call on every real row measured — fourteen outputs, seven rows
+on each of two seeds, none of them a chain. Raising that share is what step 1
+measured; `composition.md` holds the corpus that now carries it, 4,000 rows deep
+enough to reach three and four calls.
 
 **Cost:** one training run and its measurement, about three hours on this machine
 at the 384-token window (the r9 seeds took 2 h 40 m and 2 h 47 m of training alone,

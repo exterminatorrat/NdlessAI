@@ -280,22 +280,26 @@ only trace is a warning line, so a corpus of long chains can produce a run that
 looks like "chains do not help" when no chain was ever trained on. Measured with the
 shipped `runtime/bpe.h` table, question plus `<sep>` plus call plus end token:
 
-| Chain length | Rows | p50 | p95 | max | fits 193 | shipped |
-| --- | --- | --- | --- | --- | --- | --- |
-| two calls | 600 | 111 | 174 | 193 | **600 of 600** | yes |
-| three calls | 189 | 163 | 223 | 258 | 153 of 189 | no |
-| four calls | 73 | 210 | 264 | 283 | 27 of 73 | no |
+At the 384-token window every depth the generator builds fits, so the limit is no
+longer what the corpus can carry. Measured on 4,000 generated rows with the
+228-relation tokenizer, question plus `<sep>` plus call plus end token:
 
-The corpus ships the two-call slice: every row fits, and the generator drops a row
-that would not, so the count in the fixture is the count the trainer can use. The
-three- and four-call rows are built and measured (`--max-steps 4`) and wait on
-their own decision, because carrying them needs a wider reading window and that
-changes what the product reads.
+| Chain length | Rows | p50 | p95 | max | fits 384 | shipped |
+| --- | --- | --- | --- | --- | --- | --- |
+| two calls | 2,464 | 111 | 168 | 190 | **2,464 of 2,464** | yes |
+| three calls | 1,098 | 144 | 178 | 184 | **1,098 of 1,098** | yes |
+| four calls | 438 | 156 | 177 | 177 | **438 of 438** | yes |
+
+The 193-token limit that kept this table's longer rows out was the 192-token
+window, and that window is gone. `gen_chain_cases.PACK_LIMIT` now states 385, and
+the fixture ships all three depths. Depth is also the cheapest reach in the
+catalogue: from the busiest source, two calls reach 37 relations, three reach 97
+and four reach 140 of 228.
 
 ## What this means before a chain corpus is generated
 
 1. **Chain length is not the constraint; the catalogue's shapes are.** Four calls
-   reach 106 relations, and the measured population tops out at five calls with a
+   reach 140 relations, and the measured population tops out at five calls with a
    single row. A corpus of four- and five-call chains would teach shapes the bank
    asks for rarely: twenty of the 23 rows are chains, and eleven of those need
    three calls or fewer.

@@ -58,9 +58,11 @@ MAGNITUDE = re.compile(r"[+-]?[0-9.]+(?:[eE][+-]?[0-9]+)?")
 
 MAX_STEPS = 4
 
-# train.pack() skips a row longer than seq + 1 with the reading window at 192,
-# and a skipped row is never trained on. A row has to fit to exist.
-PACK_LIMIT = 193
+# train.pack() skips a row longer than seq + 1, and a skipped row is never
+# trained on. A row has to fit to exist. The reading window has been 384 since
+# the r9 pair, so the limit is 385; the 193 it used to be was the 192-token
+# window, and it is what kept three- and four-call chains out of the corpus.
+PACK_LIMIT = 385
 
 
 def magnitude(answer):

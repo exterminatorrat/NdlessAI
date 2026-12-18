@@ -251,6 +251,13 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
+	/* A trained chain model needs the mask to allow the second CALL, so the
+	 * pipeline has to come up ready to decode a plan. */
+	if (!p.allow_chain) {
+		printf("FAIL pipeline_init left chains disabled\n");
+		failures++;
+	}
+
 	expect_model_answer("What is the kinetic energy of a 5 kg object at 3 m/s?");
 	expect_model_answer("A 12 V battery is across a 4 ohm resistor. "
 	                    "What is the current?");
